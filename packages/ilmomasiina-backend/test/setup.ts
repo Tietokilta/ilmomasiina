@@ -1,13 +1,13 @@
 import { faker } from "@faker-js/faker";
-import { afterAll, afterEach, beforeAll, beforeEach, TaskBase, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, RunnerTaskBase, vi } from "vitest";
 
 import initApp from "../src/app";
 import EmailService from "../src/mail";
 import setupDatabase, { closeDatabase } from "../src/models";
 import { testUser } from "./testData";
 
-const needsDb = (suite: TaskBase) => suite.name.includes("test/routes");
-const needsApi = (suite: TaskBase) => suite.name.includes("test/routes");
+const needsDb = (suite: RunnerTaskBase) => suite.name.includes("test/routes");
+const needsApi = (suite: RunnerTaskBase) => suite.name.includes("test/routes");
 
 // Common setup for all backend test files: initialize Sequelize & Fastify, tear down at test end.
 beforeAll(async (suite) => {
@@ -58,4 +58,16 @@ beforeAll(() => {
 });
 afterEach(() => {
   emailSend.mockClear();
+});
+
+// Allow silencing console logs
+beforeAll(() => {
+  global.consoleLog = vi.spyOn(console, "log");
+  global.consoleWarn = vi.spyOn(console, "warn");
+  global.consoleError = vi.spyOn(console, "error");
+});
+afterEach(() => {
+  consoleLog.mockClear();
+  consoleWarn.mockClear();
+  consoleError.mockClear();
 });
