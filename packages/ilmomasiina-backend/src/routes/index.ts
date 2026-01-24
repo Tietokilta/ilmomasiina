@@ -9,6 +9,7 @@ import getCategoriesList from "./admin/categories/getCategoriesList";
 import createEvent from "./admin/events/createEvent";
 import deleteEvent from "./admin/events/deleteEvent";
 import updateEvent from "./admin/events/updateEvent";
+import getServerHealth from "./admin/health/getServerHealth";
 import checkSlugAvailability from "./admin/slugs/checkSlugAvailability";
 import changePassword from "./admin/users/changePassword";
 import createInitialUser from "./admin/users/createInitialUser";
@@ -40,10 +41,21 @@ async function setupAdminRoutes(fastifyInstance: FastifyInstance) {
 
   const server = fastifyInstance.withTypeProvider<TypeBoxTypeProvider>();
 
+  server.get(
+    "/health",
+    {
+      schema: {
+        response: {
+          ...errorResponses,
+          200: schema.healthResponse,
+        },
+      },
+    },
+    getServerHealth,
+  );
+
   /** Routes for categories */
-  server.get<{
-    /* Params: types.UserID */
-  }>(
+  server.get(
     "/categories",
     {
       schema: {
@@ -269,6 +281,7 @@ async function setupAdminRoutes(fastifyInstance: FastifyInstance) {
     },
     resetPassword,
   );
+
   server.post(
     "/users/self/changepassword",
     {
