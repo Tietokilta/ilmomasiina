@@ -13,7 +13,7 @@ const packageVersion = parse(packageJson.version);
 // Parse prerelease type from current version (v1.2.3-alpha.1 -> "alpha")
 // eslint-disable-next-line no-nested-ternary
 export const prereleaseType = packageVersion?.prerelease.length
-  ? packageVersion.prerelease[0] in PrereleaseType
+  ? Object.values(PrereleaseType).includes(packageVersion.prerelease[0] as PrereleaseType)
     ? (packageVersion.prerelease[0] as PrereleaseType)
     : PrereleaseType.ALPHA // fallback for unknown types
   : null;
@@ -35,12 +35,12 @@ function shouldRecommendVersion(version: SemVer): boolean {
   // For those running other prereleases, recommend up to beta/rc.
   if (prereleaseType)
     return (
-      version.prerelease.length === 0 ||
+      !version.prerelease.length ||
       version.prerelease[0] === PrereleaseType.BETA ||
       version.prerelease[0] === PrereleaseType.RC
     );
   // For stable releases, only recommend stable releases.
-  return version.prerelease.length === 0;
+  return !version.prerelease.length;
 }
 
 /** Minimal Zod schema for GitHub tags API (or anything compatible). */
@@ -90,8 +90,6 @@ export default async function checkForUpdates() {
     updateCheckError = UpdateCheckError.INVALID_VERSIONS;
     return;
   }
-
-  console.log(availableVersions);
 
   const latestAvailableVersion = availableVersions
     // Filter versions based on prerelease policy
