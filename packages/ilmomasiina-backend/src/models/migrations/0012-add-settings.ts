@@ -7,36 +7,16 @@ export default defineMigration({
   async up({ context: { sequelize, transaction } }) {
     const query = sequelize.getQueryInterface();
     await query.createTable(
-      "branding",
+      "setting",
       {
-        id: {
-          type: DataTypes.INTEGER,
+        key: {
+          type: DataTypes.STRING(64),
           allowNull: false,
           primaryKey: true,
         },
-        headerTitle: {
-          type: DataTypes.STRING,
-          allowNull: true,
-        },
-        headerTitleShort: {
-          type: DataTypes.STRING,
-          allowNull: true,
-        },
-        brandColor: {
-          type: DataTypes.STRING(7),
-          allowNull: true,
-        },
-        dangerColor: {
-          type: DataTypes.STRING(7),
-          allowNull: true,
-        },
-        logo: {
-          type: DataTypes.TEXT,
-          allowNull: true,
-        },
-        favicon: {
-          type: DataTypes.TEXT,
-          allowNull: true,
+        value: {
+          type: DataTypes.JSONB,
+          allowNull: false,
         },
         createdAt: {
           type: DataTypes.DATE,
@@ -52,6 +32,6 @@ export default defineMigration({
   },
   async down({ context: { sequelize, transaction } }) {
     const query = sequelize.getQueryInterface();
-    await query.dropTable("branding", { transaction });
+    await query.dropTable("setting", { transaction });
   },
 });
