@@ -10,7 +10,6 @@ import i18n, { isKnownLanguage } from "../i18n";
 import type { Event } from "../models/event";
 import { icsAttrsFromEvent, isICalExportable } from "../routes/ical";
 import { getBranding, getDefaultLanguage } from "../settings";
-import { getStripMarkdownProcessor } from "../util/stripMarkdown";
 import Layout from "./components/Layout";
 import mailTransporter, { AbstractMailAttachment } from "./config";
 import Confirmation, { ConfirmationMailParams } from "./templates/Confirmation";
@@ -64,11 +63,7 @@ async function createICalAttachment(event: Event): Promise<AbstractMailAttachmen
 
   const { icalCalendarName } = await getBranding();
   const defaultLanguage = await getDefaultLanguage();
-  const stripMarkdown = await getStripMarkdownProcessor();
-  const { error, value } = createEvent({
-    ...icsAttrsFromEvent(event, stripMarkdown(event.description || ""), icalCalendarName, defaultLanguage),
-    method: "PUBLISH",
-  });
+  const { error, value } = createEvent(icsAttrsFromEvent(event, icalCalendarName, defaultLanguage));
   if (error || !value) {
     // Don't prevent sending the email if the invite fails to generate.
     console.error("Failed to generate iCalendar attachment:", error);
@@ -101,10 +96,7 @@ const EmailService = {
       const subject = i18n.t(`emails.confirmation.${params.type}.subject`, { lng, event: params.event.title });
       const html = await renderEmail(<Confirmation {...params} />, lng);
 
-      const icalAttachment = await createICalAttachment(params.event).catch((error: unknown) => {
-        // Failing to create the iCal attachment should not prevent the confirmation mail
-        console.error("Failed to create iCal attachment for event", params.event.id, error);
-      });
+      const icalAttachment = await createICalAttachment(params.event);
 
       await EmailService.send(to, subject, html, icalAttachment ? [icalAttachment] : undefined);
     } catch (error) {

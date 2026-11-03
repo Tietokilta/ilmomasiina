@@ -1,12 +1,14 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { createEvents, DateArray, EventAttributes } from "ics";
+import { remark } from "remark";
+import remarkGfm from "remark-gfm";
 import { Op } from "sequelize";
+import stripMarkdown from "strip-markdown";
 
 import config, { eventDetailsUrl } from "../../config";
 import { Event } from "../../models/event";
 import { getBranding, getDefaultLanguage } from "../../settings";
 import createCache from "../../util/cache";
-import { getStripMarkdownProcessor } from "../../util/stripMarkdown";
 
 function dateToArray(date: Date) {
   return [
@@ -31,9 +33,13 @@ export function isICalExportable(event: Event): event is ICalExportableEvent {
   return event.date != null && event.endDate != null;
 }
 
+export const stripMarkdownProcessor = remark()
+  .use(remarkGfm)
+  .use(stripMarkdown, { keep: ["link"] }) // this keeps the markdown []() syntax for links. They would be stripped otherwise.
+  .freeze();
+
 export function icsAttrsFromEvent(
   event: ICalExportableEvent,
-  description: string,
   icalCalendarName: string,
   language: string,
 ): EventAttributes {
@@ -45,7 +51,7 @@ export function icsAttrsFromEvent(
     end: dateToArray(new Date(event.endDate)),
     endInputType: "utc",
     title: event.title,
-    description,
+    description: stripMarkdownProcessor.processSync(event.description || "").toString(),
     location: event.location || undefined,
     categories: event.category ? [event.category] : undefined,
     url: eventDetailsUrl({ slug: event.slug, lang: language, frontend: event.preferredFrontend }),
@@ -72,13 +78,9 @@ export async function eventsAsICal() {
 
   const { icalCalendarName } = await getBranding();
   const defaultLanguage = await getDefaultLanguage();
-  const stripMarkdown = await getStripMarkdownProcessor();
 
   const { error, value } = createEvents(
-    events.filter(isICalExportable).map((event) => {
-      const description = stripMarkdown(event.description || "");
-      return icsAttrsFromEvent(event, description, icalCalendarName, defaultLanguage);
-    }),
+    events.filter(isICalExportable).map((event) => icsAttrsFromEvent(event, icalCalendarName, defaultLanguage)),
   );
 
   if (error != null) throw new Error(`Failed to generate iCalendar: ${error}`);
