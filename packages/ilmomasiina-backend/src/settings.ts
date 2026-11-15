@@ -1,6 +1,6 @@
 import type { AdminSettings, BrandingSettings, FrontendSettings } from "@tietokilta/ilmomasiina-models";
 import config from "./config";
-import { Setting } from "./models/setting";
+import { loadSettings } from "./models/setting";
 import createCache from "./util/cache";
 import { DecodedDataUrl, decodeOptionalDataUrl } from "./util/dataUrl";
 import { computeEtag } from "./util/etag";
@@ -29,7 +29,7 @@ export const getStoredSettings = createCache({
   maxAgeMs: 15000,
   logName: "settingsCached",
   get: async (): Promise<LoadedSettings> => {
-    const stored = await Setting.getStored();
+    const stored = await loadSettings();
     const { ico, light, dark, appleTouch } = stored.generatedIcons;
     const faviconLight = decodeOptionalDataUrl(light);
     const settings = {

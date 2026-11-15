@@ -2,7 +2,7 @@ import { FastifyInstance } from "fastify";
 import { Mock } from "vitest";
 
 import EmailService from "../src/mail";
-import { User } from "../src/models/user";
+import type { User } from "../src/models/user";
 
 declare global {
   /* eslint-disable vars-on-top -- declare global needs these to be var, not let */

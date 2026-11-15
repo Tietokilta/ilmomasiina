@@ -2,8 +2,8 @@ import { FastifyReply, FastifyRequest } from "fastify";
 
 import type { AdminSettings, SettingsUpdateBody } from "@tietokilta/ilmomasiina-models";
 import { AuditEvent } from "@tietokilta/ilmomasiina-models";
-import { getSequelize } from "../../../models";
-import { changedSettings, prepareSettings, Setting } from "../../../models/setting";
+import { getDb } from "../../../db";
+import { changedSettings, loadSettings, prepareSettings, saveSettings } from "../../../models/setting";
 import { getStoredSettings } from "../../../settings";
 import { eventsAsICalCached } from "../../ical";
 
@@ -15,9 +15,9 @@ export default async function updateSettings(
   // Validate and render the icons before the transaction, as rendering may take a while.
   const stored = await prepareSettings(request.body, true);
 
-  await getSequelize().transaction(async (transaction) => {
-    const previous = await Setting.getStored(transaction);
-    await Setting.setStored(stored, transaction);
+  await getDb().transaction(async (transaction) => {
+    const previous = await loadSettings(transaction);
+    await saveSettings(stored, transaction);
 
     // Log which fields changed. Values are not logged, as images would bloat the audit log.
     const changed = changedSettings(previous, stored);

@@ -8,12 +8,14 @@ import {
   SignupPaymentStatus,
   SignupStatus,
 } from "@tietokilta/ilmomasiina-models";
+import { getDb } from "../../src/db";
+import { quotaTable, signupTable } from "../../src/db/schema";
 import { sendSignupConfirmationMail } from "../../src/mail/signups";
-import { AuditLog } from "../../src/models/auditlog";
-import { Event } from "../../src/models/event";
-import { Signup } from "../../src/models/signup";
+import type { Event } from "../../src/models/event";
+import type { Signup } from "../../src/models/signup";
 import { refreshSignupPositions, refreshSignupPositionsAndGet } from "../../src/routes/signups/computeSignupPosition";
 import { generateToken } from "../../src/routes/signups/editTokens";
+import { findAuditLogs, reloadRow, updateRow } from "../db";
 import { testEvent, testSignups } from "../testData";
 import * as api from "./api";
 
@@ -21,8 +23,8 @@ describe("getSignupForEdit", () => {
   test("returns signup for editing", async () => {
     const event = await testEvent({}, { payments: PaymentMode.ONLINE });
     const [signup] = await testSignups({ event, count: 1, confirmed: true });
-    const quota = (await signup.getQuota())!;
-    const answers = await signup.getAnswers();
+    const quota = event.quotas.find((q) => q.id === signup.quotaId)!;
+    const answers = await getDb().query.answer.findMany({ where: { signupId: signup.id } });
 
     const [data, response] = await api.fetchSignupForEdit(signup.id);
 
@@ -145,7 +147,7 @@ describe("refreshSignupPositions", () => {
   }
 
   async function statuses(signups: Signup[]) {
-    await Promise.all(signups.map((signup) => signup.reload()));
+    await Promise.all(signups.map((signup) => reloadRow(signupTable, signup)));
     return signups.map(({ status, position }) => ({ status, position }));
   }
   const inQuota = (position: number) => ({ status: SignupStatus.IN_QUOTA, position });
@@ -153,10 +155,10 @@ describe("refreshSignupPositions", () => {
   const inQueue = (position: number) => ({ status: SignupStatus.IN_QUEUE, position });
 
   /** Signup IDs in a stable order, for comparing sets of signups. */
-  const ids = (signups: Signup[]) => sortBy(signups.map(({ id }) => id));
+  const ids = (signups: Pick<Signup, "id">[]) => sortBy(signups.map(({ id }) => id));
 
-  async function expectPromoted(event: Event, promoted: Signup[]) {
-    const logs = await AuditLog.findAll({ where: { action: AuditEvent.PROMOTE_SIGNUP } });
+  async function expectPromoted(event: Pick<Event, "id" | "title">, promoted: Signup[]) {
+    const logs = (await findAuditLogs()).filter((log) => log.action === AuditEvent.PROMOTE_SIGNUP);
     expect(sortBy(logs, "signupId")).toMatchObject(
       sortBy(promoted, "id").map((signup) => ({
         eventId: event.id,
@@ -170,7 +172,7 @@ describe("refreshSignupPositions", () => {
 
   /** Changes the size of the event's only quota and/or the open quota via the admin API. */
   async function updateQuotas(
-    event: Event,
+    event: Pick<Event, "id">,
     { size, ...changes }: Pick<EventUpdateBody, "openQuotaSize" | "moveSignupsToQueue"> & { size?: number },
   ) {
     const [before] = await api.fetchAdminEventDetails(event);
@@ -238,43 +240,46 @@ describe("refreshSignupPositions", () => {
   test("demotes signups to queue by default outside the editor", async () => {
     const { event, signups } = await eventWithSignups(3);
 
-    await event.quotas![0].update({ size: 1 });
+    await updateRow(quotaTable, event.quotas[0], { size: 1 });
     await refreshSignupPositions(event);
 
     expect(await statuses(signups)).toEqual([inQuota(1), inQueue(1), inQueue(2), inQueue(3)]);
   });
 
   describe("batching", () => {
-    // Event.findByPk runs exactly once per actual refresh.
+    // Each actual refresh opens exactly one transaction.
     test("batches refreshes requested during an ongoing one", async () => {
       const { event, signups } = await eventWithSignups(1);
-      const findByPk = vi.spyOn(Event, "findByPk");
+      const transaction = vi.spyOn(getDb(), "transaction");
       const results = await Promise.all([
         refreshSignupPositions(event),
         refreshSignupPositions(event),
         refreshSignupPositions(event),
       ]);
-      expect(findByPk).toHaveBeenCalledTimes(2);
+      expect(transaction).toHaveBeenCalledTimes(2);
       for (const result of results) expect(ids(result)).toEqual(ids(signups));
 
       // Once done, the next refresh runs immediately.
       await refreshSignupPositions(event);
-      expect(findByPk).toHaveBeenCalledTimes(3);
+      expect(transaction).toHaveBeenCalledTimes(3);
     });
 
     test("queued refresh sees signups created during an ongoing one", async () => {
       const { event, signups } = await eventWithSignups(1);
 
-      // Pause the first refresh after it has read the signups.
+      // Pause the first refresh before it commits, while it still holds its locks.
       const signupsRead = Promise.withResolvers<void>();
       const resume = Promise.withResolvers<void>();
-      const originalFindAll = Signup.findAll.bind(Signup);
-      vi.spyOn(Signup, "findAll").mockImplementationOnce(async function findAll(this: typeof Signup, options) {
-        const result = await originalFindAll.call(this, options);
-        signupsRead.resolve();
-        await resume.promise;
-        return result;
-      });
+      const db = getDb();
+      const originalTransaction = db.transaction.bind(db);
+      vi.spyOn(db, "transaction").mockImplementationOnce((run, config) =>
+        originalTransaction(async (tx) => {
+          const result = await run(tx);
+          signupsRead.resolve();
+          await resume.promise;
+          return result;
+        }, config),
+      );
 
       const first = refreshSignupPositions(event);
       await signupsRead.promise;
@@ -285,26 +290,26 @@ describe("refreshSignupPositions", () => {
 
       expect(ids(await first)).toEqual(ids(signups));
       expect(ids(await second)).toEqual(ids([...signups, added]));
-      await added.reload();
+      await reloadRow(signupTable, added);
       expect(added.status).not.toBeNull();
     });
 
     test("does not batch refreshes of different events", async () => {
       const { event: event1 } = await eventWithSignups(1);
       const { event: event2 } = await eventWithSignups(1);
-      const findByPk = vi.spyOn(Event, "findByPk");
+      const transaction = vi.spyOn(getDb(), "transaction");
       await Promise.all([refreshSignupPositions(event1), refreshSignupPositions(event2)]);
-      expect(findByPk).toHaveBeenCalledTimes(2);
+      expect(transaction).toHaveBeenCalledTimes(2);
     });
 
     test("runs batched refresh after the ongoing one fails", async () => {
       const { event, signups } = await eventWithSignups(1);
-      const findByPk = vi.spyOn(Event, "findByPk").mockRejectedValueOnce(new Error("refresh failed"));
+      const transaction = vi.spyOn(getDb(), "transaction").mockRejectedValueOnce(new Error("refresh failed"));
       const first = refreshSignupPositions(event);
       const second = refreshSignupPositions(event);
       await expect(first).rejects.toThrow("refresh failed");
       expect(ids(await second)).toEqual(ids(signups));
-      expect(findByPk).toHaveBeenCalledTimes(2);
+      expect(transaction).toHaveBeenCalledTimes(2);
     });
   });
 });
