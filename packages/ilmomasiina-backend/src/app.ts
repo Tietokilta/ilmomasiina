@@ -15,9 +15,9 @@ import anonymizeOldSignups from "./cron/anonymizeOldSignups";
 import deleteOldAuditLogs from "./cron/deleteOldAuditLogs";
 import deleteUnconfirmedSignups from "./cron/deleteUnconfirmedSignups";
 import removeDeletedData from "./cron/removeDeletedData";
+import setupDatabase from "./db";
 import enforceHTTPS from "./enforceHTTPS";
-import setupDatabase from "./models";
-import { Setting } from "./models/setting";
+import { createDefaultSettings, getChangedKeysIfNeverSaved } from "./models/setting";
 import setupRoutes from "./routes";
 import { isInitialSetupDone } from "./routes/admin/users/createInitialUser";
 import { sendAppleTouchIcon, sendFaviconIco } from "./routes/branding";
@@ -43,11 +43,12 @@ ajvFormats(defaultCompiler);
 
 export default async function initApp(): Promise<FastifyInstance> {
   await setupDatabase();
+  await createDefaultSettings();
 
   // Settings environment variables are only imported once. If they have been changed since, the admin has likely missed
   // the notice in the admin interface, so refuse to start instead of silently ignoring the changes.
   if (config.settingsEnvVariables.size > 0) {
-    const changedKeys = await Setting.getChangedKeysIfNeverSaved();
+    const changedKeys = await getChangedKeysIfNeverSaved();
     // Only throw an error if the environment variables are actually changed, not just removed, which also reverts
     // defaultSettings to their compiled-in values).
     const changedInEnv = changedKeys.map((key) => config.settingsEnvVariables.get(key)).filter(Boolean);
