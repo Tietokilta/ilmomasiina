@@ -1,5 +1,3 @@
-import moment from "moment-timezone";
-
 import type { AdminSettings, BrandingSettings } from "@tietokilta/ilmomasiina-models";
 import config from "./config";
 import { knownLanguages } from "./i18n";
@@ -31,18 +29,6 @@ export async function getDefaultLanguage(): Promise<string> {
 /** Checks that a language has translations available. */
 export function isKnownLanguage(language: string): boolean {
   return (knownLanguages as string[]).includes(language);
-}
-
-/** Checks that a time zone is known to both moment (used in emails) and Intl (used in the frontend). */
-export function isValidTimezone(timezone: string): boolean {
-  if (!moment.tz.zone(timezone)) return false;
-  try {
-    // eslint-disable-next-line no-new -- throws on unknown time zones
-    new Intl.DateTimeFormat(undefined, { timeZone: timezone });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** Combines stored settings with env-only settings. Routes for non-admins filter the result via their response schemas. */

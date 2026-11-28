@@ -4,7 +4,8 @@ import type { AdminSettings, SettingsUpdateBody } from "@tietokilta/ilmomasiina-
 import { AuditEvent, brandingKeys } from "@tietokilta/ilmomasiina-models";
 import { getSequelize } from "../../../models";
 import { Setting } from "../../../models/setting";
-import { addEnvSettings, getStoredSettings, isKnownLanguage, isValidTimezone } from "../../../settings";
+import { addEnvSettings, getStoredSettings, isKnownLanguage } from "../../../settings";
+import { isValidTimezone } from "../../../util/timezone";
 import { InvalidLanguage, InvalidTimezone } from "./errors";
 
 /** Replaces the settings. Returns the saved settings. */

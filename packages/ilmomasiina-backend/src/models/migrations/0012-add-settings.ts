@@ -41,7 +41,7 @@ export default defineMigration({
       )
       WHERE "defaultLanguage" IS NULL`,
       {
-        bind: [[config.defaultLanguage, ...knownLanguages], config.defaultLanguage],
+        bind: [[config.defaultSettings.defaultLanguage, ...knownLanguages], config.defaultSettings.defaultLanguage],
         transaction,
       },
     );

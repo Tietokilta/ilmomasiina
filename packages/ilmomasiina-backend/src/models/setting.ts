@@ -10,26 +10,6 @@ const SETTINGS_KEY = "settings";
 /** Admin-editable settings, as stored. */
 export type StoredSettings = SettingsUpdateBody;
 
-/** Returns the values used for settings that are not stored, from the server configuration. */
-export function getSettingDefaults(): StoredSettings {
-  return {
-    branding: {
-      ...config.branding,
-      headerTitleShort: config.branding.headerTitleShort || config.branding.headerTitle,
-      brandColor: null,
-      secondaryColor: null,
-      successColor: null,
-      warningColor: null,
-      dangerColor: null,
-      mutedColor: null,
-      logo: null,
-      favicon: null,
-    },
-    timezone: config.timezone,
-    defaultLanguage: config.defaultLanguage,
-  };
-}
-
 export interface SettingAttributes {
   key: string;
   value: object;
@@ -39,19 +19,27 @@ export class Setting extends Model<SettingAttributes> implements SettingAttribut
   declare key: string;
   declare value: object;
 
-  /** Loads the settings, or the server configuration defaults if none are stored.
+  /** Loads the settings. They are created on startup by `createDefaults`.
    *
    * Properties added after the row was saved are filled in from `default` annotations in the schema, and removed
    * properties are dropped. New nested objects only need `default: {}`, as their properties' defaults are applied after.
    */
   static async getStored(transaction?: Transaction): Promise<StoredSettings> {
     const row = await Setting.findByPk(SETTINGS_KEY, { transaction });
-    // TODO: throw, these should be imported on startup.
-    if (!row) return getSettingDefaults();
+    if (!row) throw new Error("Settings are not stored, createDefaults() has not been called");
     // Value.Parse doesn't fill in defaults or drop unknown properties unless enabled globally, so do it explicitly.
     const value = Value.Clean(settingsUpdateBody, Value.Default(settingsUpdateBody, row.value));
     Value.Assert(settingsUpdateBody, value);
     return value;
+  }
+
+  /** Stores the initial settings from the server configuration, unless settings are already stored. */
+  static async createDefaults(transaction?: Transaction) {
+    // ON CONFLICT DO NOTHING, so that concurrently starting instances don't fail.
+    await Setting.bulkCreate([{ key: SETTINGS_KEY, value: config.defaultSettings }], {
+      ignoreDuplicates: true,
+      transaction,
+    });
   }
 
   /** Validates and replaces the stored settings. */

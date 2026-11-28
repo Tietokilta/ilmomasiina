@@ -10,7 +10,7 @@ import {
 } from "@tietokilta/ilmomasiina-models";
 import config from "../../src/config";
 import { AuditLog } from "../../src/models/auditlog";
-import { getSettingDefaults, Setting } from "../../src/models/setting";
+import { Setting } from "../../src/models/setting";
 import { testEvent } from "../testData";
 import { handleTestResponse } from "./api";
 
@@ -69,14 +69,17 @@ function toFrontendSettings({ hasEnvVariables, branding, ...settings }: AdminSet
 
 /** Effective settings when nothing is customized. */
 const defaultSettings: AdminSettings = {
-  ...getSettingDefaults(),
+  ...config.defaultSettings,
   currency: config.currency,
   frontendNames: ["default"],
   hasEnvVariables: config.hasSettingsEnvVariables,
 };
 
 /** Default values for the non-branding editable settings. */
-const defaultGeneral = { timezone: config.timezone, defaultLanguage: config.defaultLanguage };
+const defaultGeneral = {
+  timezone: config.defaultSettings.timezone,
+  defaultLanguage: config.defaultSettings.defaultLanguage,
+};
 
 async function fetchSettings() {
   const response = await server.inject({
@@ -110,6 +113,7 @@ const updateBranding = (branding: Record<string, unknown>, authenticated = true)
 
 beforeEach(async () => {
   await Setting.truncate();
+  await Setting.createDefaults();
 });
 
 describe("GET /api/settings", () => {
@@ -117,7 +121,7 @@ describe("GET /api/settings", () => {
     const [data, response] = await fetchSettings();
     expect(response.statusCode).toBe(200);
     expect(data).toEqual(toFrontendSettings(defaultSettings));
-    expect(data.branding.headerTitle).toBe(config.branding.headerTitle);
+    expect(data.branding.headerTitle).toBe(config.defaultSettings.branding.headerTitle);
   });
 
   test("returns customized settings without backend-only branding", async () => {
@@ -134,9 +138,16 @@ describe("GET /api/settings", () => {
     );
   });
 
+  test("keeps customized settings on restart", async () => {
+    await updateSettings({ branding: customBranding, ...defaultGeneral });
+    await Setting.createDefaults();
+    const [data] = await fetchAdminSettings();
+    expect(data.branding).toEqual(customBranding);
+  });
+
   test("drops unknown keys from stored settings", async () => {
     // Simulate settings saved by a version with keys that have since been removed.
-    await Setting.create({
+    await Setting.upsert({
       key: "settings",
       value: { branding: { ...emptyBrandingSettings, removed: "x" }, ...defaultGeneral, removed: "x" },
     });
@@ -210,7 +221,9 @@ describe("PUT /api/admin/settings", () => {
   test("rejects missing sections", async () => {
     expect(await updateSettings({ branding: emptyBrandingSettings })).toBeApiError(400);
     expect(await updateSettings(defaultGeneral)).toBeApiError(400);
-    expect(await updateSettings({ branding: emptyBrandingSettings, timezone: config.timezone })).toBeApiError(400);
+    expect(
+      await updateSettings({ branding: emptyBrandingSettings, timezone: config.defaultSettings.timezone }),
+    ).toBeApiError(400);
   });
 
   test("rejects invalid time zones", async () => {
@@ -218,7 +231,7 @@ describe("PUT /api/admin/settings", () => {
     expect(await updateSettings({ ...body, timezone: "Mars/Olympus_Mons" })).toBeApiError(400);
     expect(await updateSettings({ ...body, timezone: "" })).toBeApiError(400);
     const [data] = await fetchAdminSettings();
-    expect(data.timezone).toBe(config.timezone);
+    expect(data.timezone).toBe(config.defaultSettings.timezone);
   });
 
   test("rejects unknown languages", async () => {
@@ -226,7 +239,7 @@ describe("PUT /api/admin/settings", () => {
     expect(await updateSettings({ ...body, defaultLanguage: "sv" })).toBeApiError(400);
     expect(await updateSettings({ ...body, defaultLanguage: "" })).toBeApiError(400);
     const [data] = await fetchAdminSettings();
-    expect(data.defaultLanguage).toBe(config.defaultLanguage);
+    expect(data.defaultLanguage).toBe(config.defaultSettings.defaultLanguage);
   });
 
   test("rejects invalid colors", async () => {
@@ -265,7 +278,7 @@ describe("PUT /api/admin/settings", () => {
     await updateSettings({
       branding: { ...emptyBrandingSettings, headerTitle: "Changed", brandColor: "#000000" },
       timezone: "Asia/Tokyo",
-      defaultLanguage: config.defaultLanguage === "fi" ? "en" : "fi",
+      defaultLanguage: config.defaultSettings.defaultLanguage === "fi" ? "en" : "fi",
     });
 
     const logs = await AuditLog.findAll({ where: { action: AuditEvent.EDIT_SETTINGS }, order: [["id", "ASC"]] });
@@ -281,7 +294,7 @@ describe("settings in other features", () => {
   test("iCal feed uses the configured calendar name", async () => {
     await testEvent();
     const before = await server.inject({ method: "GET", url: "/api/ical" });
-    expect(before.payload).toContain(`X-WR-CALNAME:${config.branding.icalCalendarName}`);
+    expect(before.payload).toContain(`X-WR-CALNAME:${config.defaultSettings.branding.icalCalendarName}`);
 
     await updateBranding({ ...emptyBrandingSettings, icalCalendarName: "Custom Calendar" });
     const after = await server.inject({ method: "GET", url: "/api/ical" });
@@ -310,7 +323,11 @@ describe("settings in other features", () => {
   });
 
   test("emails without a known language use the configured default language", async () => {
-    await updateSettings({ branding: emptyBrandingSettings, timezone: config.timezone, defaultLanguage: "en" });
+    await updateSettings({
+      branding: emptyBrandingSettings,
+      timezone: config.defaultSettings.timezone,
+      defaultLanguage: "en",
+    });
     const response = await server.inject({
       method: "POST",
       url: "/api/admin/users",

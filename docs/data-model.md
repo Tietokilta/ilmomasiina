@@ -79,7 +79,7 @@ and deleted by admins.
 
 ### Setting
 
-**Setting** is a key-value table for admin-editable settings. Values are JSON validated by schemas in `ilmomasiina-models`. Without a stored row, defaults come from the server configuration or the schema's `default` annotations.
+**Setting** is a key-value table for admin-editable settings. Values are JSON validated by schemas in `ilmomasiina-models`. Missing rows are created from the server configuration on startup. Properties missing from stored values are filled in from the schema's `default` annotations.
 
 Currently there is a single key, `settings`, holding the runtime branding (text, colors and images), time zone and
 default language. They are readable publicly (except backend-only branding fields) and editable by admins.
