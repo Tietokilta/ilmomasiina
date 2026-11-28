@@ -3,7 +3,6 @@ import { create } from "zustand";
 // Import via full path to reduce entry chunk size.
 import { apiFetch } from "@tietokilta/ilmomasiina-client/dist/api";
 import type { FrontendBrandingSettings, FrontendSettings } from "@tietokilta/ilmomasiina-models";
-import { FALLBACK_LANGUAGE } from "../i18n";
 
 /** Settings as configured by admins, with defaults resolved by the server. */
 export type SettingsState = {
@@ -11,7 +10,7 @@ export type SettingsState = {
   settings: FrontendSettings | null;
   /** Unsaved branding being previewed by an admin, or `null` if not previewing. Takes precedence over `settings`. */
   preview: FrontendBrandingSettings | null;
-  /** Fetches the settings from the server. Failures are ignored. */
+  /** Fetches the settings from the server. Throws on failure. */
   loadSettings: () => Promise<void>;
   /** Replaces the settings, e.g. after an admin saves changes. */
   setSettings: (settings: FrontendSettings) => void;
@@ -29,12 +28,8 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
   settings: null,
   preview: null,
   loadSettings: async () => {
-    try {
-      const settings = await apiFetch<FrontendSettings>("settings");
-      set({ settings });
-    } catch {
-      // Ignore errors: the app is rendered after a timeout anyway.
-    }
+    const settings = await apiFetch<FrontendSettings>("settings");
+    set({ settings });
   },
   setSettings: (settings) => set({ settings }),
   previewBranding: (preview) => set({ preview }),
@@ -62,7 +57,9 @@ export function useTimezone(): string {
 
 /** Returns the default language for the site. Usable outside React, as settings are loaded before rendering. */
 export function getDefaultLanguage(): string {
-  return useSettingsStore.getState().settings?.defaultLanguage ?? FALLBACK_LANGUAGE;
+  const { settings } = useSettingsStore.getState();
+  if (!settings) throw new Error("Settings need to be loaded before rendering");
+  return settings.defaultLanguage;
 }
 
 /** Returns the names of the configured frontends. */

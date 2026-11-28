@@ -11,7 +11,7 @@ export const knownLanguages = Object.keys(i18nResources) as KnownLanguage[];
 
 export type TKey = ParseKeys;
 
-/** Default language used if the settings fail to load. */
+/** Placeholder language for state initialized before the settings are loaded. */
 export const FALLBACK_LANGUAGE: KnownLanguage = "fi";
 
 /** Initializes i18n. Must be called before rendering, once the default language is known. */
