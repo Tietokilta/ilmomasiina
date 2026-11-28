@@ -15,9 +15,9 @@ import { useFieldTouched, useFieldValue } from "./hooks";
 import LanguageSelect from "./LanguageSelect";
 import LanguageVersions from "./LanguageVersions";
 import LocalizedFieldRow from "./LocalizedFieldRow";
+import MarkdownEditor from "./MarkdownEditor";
 import SelectBox from "./SelectBox";
 import SlugField from "./SlugField";
-import Textarea from "./Textarea";
 
 // How long to wait (in ms) for the user to finish typing the slug before checking it.
 const SLUG_CHECK_DELAY = 250;
@@ -78,7 +78,7 @@ const SlugAvailability = () => {
 };
 
 const BasicDetailsTab = () => {
-  const { allCategories, loadCategories } = useStore((state) => state.editor);
+  const { allCategories, loadCategories, selectedLanguage } = useStore((state) => state.editor);
   const { t } = useTranslation();
   const formatError = useEditorErrors();
 
@@ -263,8 +263,10 @@ const BasicDetailsTab = () => {
         defaultAsPlaceholder
         label={t("editor.basic.description")}
         help={t("editor.basic.description.info")}
-        as={Textarea}
-        rows={8}
+        as={MarkdownEditor}
+        // Remount when switching languages, so that undo history isn't shared between languages
+        // and the switch doesn't go through setMarkdown (which would fire onChange and dirty the form).
+        key={selectedLanguage}
         formatError={formatError}
       />
     </div>
