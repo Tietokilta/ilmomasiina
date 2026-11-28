@@ -1,0 +1,324 @@
+import { beforeEach, describe, expect, test } from "vitest";
+
+import {
+  AdminSettings,
+  AuditEvent,
+  BrandingSettings,
+  FrontendBrandingSettings,
+  FrontendSettings,
+  SettingsUpdateBody,
+} from "@tietokilta/ilmomasiina-models";
+import config from "../../src/config";
+import { AuditLog } from "../../src/models/auditlog";
+import { getSettingDefaults, Setting } from "../../src/models/setting";
+import { testEvent } from "../testData";
+import { handleTestResponse } from "./api";
+
+/** Branding settings with all colors and images set to null, i.e. built-in defaults. */
+export const emptyBrandingSettings: BrandingSettings = {
+  headerTitle: "Test Guild Signups",
+  headerTitleShort: "Signups",
+  footerGdprText: "Privacy",
+  footerGdprLink: "https://example.com/privacy",
+  footerHomeText: "Home",
+  footerHomeLink: "https://example.com/",
+  loginPlaceholderEmail: "admin@example.com",
+  icalCalendarName: "Test Guild Events",
+  mailFooterText: "Test Guild ry",
+  mailFooterLink: "https://example.com/",
+  brandColor: null,
+  secondaryColor: null,
+  successColor: null,
+  warningColor: null,
+  dangerColor: null,
+  mutedColor: null,
+  logo: null,
+  favicon: null,
+};
+
+// 1x1 transparent PNG
+const testImage =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+const customBranding: BrandingSettings = {
+  ...emptyBrandingSettings,
+  brandColor: "#123abc",
+  secondaryColor: "#abc123",
+  successColor: "#00aa00",
+  warningColor: "#ffaa00",
+  dangerColor: "#cc0000",
+  mutedColor: "#777777",
+  logo: testImage,
+  favicon: testImage,
+};
+
+/** Drops the branding fields not visible to the frontend. */
+function toFrontendBranding({
+  icalCalendarName,
+  mailFooterText,
+  mailFooterLink,
+  ...branding
+}: BrandingSettings): FrontendBrandingSettings {
+  return branding;
+}
+
+/** Drops the settings not visible to the frontend. */
+function toFrontendSettings({ hasEnvVariables, branding, ...settings }: AdminSettings): FrontendSettings {
+  return { ...settings, branding: toFrontendBranding(branding) };
+}
+
+/** Effective settings when nothing is customized. */
+const defaultSettings: AdminSettings = {
+  ...getSettingDefaults(),
+  currency: config.currency,
+  frontendNames: ["default"],
+  hasEnvVariables: config.hasSettingsEnvVariables,
+};
+
+/** Default values for the non-branding editable settings. */
+const defaultGeneral = { timezone: config.timezone, defaultLanguage: config.defaultLanguage };
+
+async function fetchSettings() {
+  const response = await server.inject({
+    method: "GET",
+    url: "/api/settings",
+  });
+  return handleTestResponse<FrontendSettings>(response);
+}
+
+async function fetchAdminSettings(authenticated = true) {
+  const response = await server.inject({
+    method: "GET",
+    url: "/api/admin/settings",
+    headers: authenticated ? { authorization: adminToken } : {},
+  });
+  return handleTestResponse<AdminSettings>(response);
+}
+
+async function updateSettings(body: SettingsUpdateBody | Record<string, unknown>, authenticated = true) {
+  const response = await server.inject({
+    method: "PUT",
+    url: "/api/admin/settings",
+    body,
+    headers: authenticated ? { authorization: adminToken } : {},
+  });
+  return handleTestResponse<AdminSettings>(response);
+}
+
+const updateBranding = (branding: Record<string, unknown>, authenticated = true) =>
+  updateSettings({ branding, ...defaultGeneral }, authenticated);
+
+beforeEach(async () => {
+  await Setting.truncate();
+});
+
+describe("GET /api/settings", () => {
+  test("returns server defaults when nothing is customized", async () => {
+    const [data, response] = await fetchSettings();
+    expect(response.statusCode).toBe(200);
+    expect(data).toEqual(toFrontendSettings(defaultSettings));
+    expect(data.branding.headerTitle).toBe(config.branding.headerTitle);
+  });
+
+  test("returns customized settings without backend-only branding", async () => {
+    await updateSettings({ branding: customBranding, timezone: "America/New_York", defaultLanguage: "en" });
+    const [data, response] = await fetchSettings();
+    expect(response.statusCode).toBe(200);
+    expect(data).toEqual(
+      toFrontendSettings({
+        ...defaultSettings,
+        branding: customBranding,
+        timezone: "America/New_York",
+        defaultLanguage: "en",
+      }),
+    );
+  });
+
+  test("drops unknown keys from stored settings", async () => {
+    // Simulate settings saved by a version with keys that have since been removed.
+    await Setting.create({
+      key: "settings",
+      value: { branding: { ...emptyBrandingSettings, removed: "x" }, ...defaultGeneral, removed: "x" },
+    });
+    const [data] = await fetchAdminSettings();
+    expect(data).toEqual({ ...defaultSettings, branding: emptyBrandingSettings });
+  });
+});
+
+describe("GET /api/admin/settings", () => {
+  test("requires authentication", async () => {
+    expect(await fetchAdminSettings(false)).toBeApiError(401);
+  });
+
+  test("returns all settings", async () => {
+    await updateBranding({ ...emptyBrandingSettings, headerTitle: "Custom" });
+    const [data, response] = await fetchAdminSettings();
+    expect(response.statusCode).toBe(200);
+    expect(data).toEqual({ ...defaultSettings, branding: { ...emptyBrandingSettings, headerTitle: "Custom" } });
+  });
+});
+
+describe("PUT /api/admin/settings", () => {
+  test("requires authentication", async () => {
+    const result = await updateBranding(customBranding, false);
+    expect(result).toBeApiError(401);
+    const [data] = await fetchAdminSettings();
+    expect(data).toEqual(defaultSettings);
+  });
+
+  test("creates and updates branding", async () => {
+    const [created, createResponse] = await updateBranding(customBranding);
+    expect(createResponse.statusCode).toBe(200);
+    expect(created.branding).toEqual(customBranding);
+
+    const updatedBranding = { ...customBranding, headerTitle: "Renamed", logo: null };
+    const [updated, updateResponse] = await updateBranding(updatedBranding);
+    expect(updateResponse.statusCode).toBe(200);
+    expect(updated.branding).toEqual(updatedBranding);
+
+    const [fetched] = await fetchAdminSettings();
+    expect(fetched.branding).toEqual(updatedBranding);
+  });
+
+  test("updates the time zone and default language", async () => {
+    const [data, response] = await updateSettings({
+      branding: emptyBrandingSettings,
+      timezone: "Asia/Tokyo",
+      defaultLanguage: "en",
+    });
+    expect(response.statusCode).toBe(200);
+    expect(data).toEqual({
+      ...defaultSettings,
+      branding: emptyBrandingSettings,
+      timezone: "Asia/Tokyo",
+      defaultLanguage: "en",
+    });
+  });
+
+  test("ignores attempts to change env-only settings", async () => {
+    await updateSettings({
+      branding: emptyBrandingSettings,
+      ...defaultGeneral,
+      currency: "USD",
+      frontendNames: ["default", "other"],
+    });
+    const [data] = await fetchSettings();
+    expect(data.currency).toBe(config.currency);
+    expect(data.frontendNames).toEqual(defaultSettings.frontendNames);
+  });
+
+  test("rejects missing sections", async () => {
+    expect(await updateSettings({ branding: emptyBrandingSettings })).toBeApiError(400);
+    expect(await updateSettings(defaultGeneral)).toBeApiError(400);
+    expect(await updateSettings({ branding: emptyBrandingSettings, timezone: config.timezone })).toBeApiError(400);
+  });
+
+  test("rejects invalid time zones", async () => {
+    const body = { branding: emptyBrandingSettings, ...defaultGeneral };
+    expect(await updateSettings({ ...body, timezone: "Mars/Olympus_Mons" })).toBeApiError(400);
+    expect(await updateSettings({ ...body, timezone: "" })).toBeApiError(400);
+    const [data] = await fetchAdminSettings();
+    expect(data.timezone).toBe(config.timezone);
+  });
+
+  test("rejects unknown languages", async () => {
+    const body = { branding: emptyBrandingSettings, ...defaultGeneral };
+    expect(await updateSettings({ ...body, defaultLanguage: "sv" })).toBeApiError(400);
+    expect(await updateSettings({ ...body, defaultLanguage: "" })).toBeApiError(400);
+    const [data] = await fetchAdminSettings();
+    expect(data.defaultLanguage).toBe(config.defaultLanguage);
+  });
+
+  test("rejects invalid colors", async () => {
+    expect(await updateBranding({ ...emptyBrandingSettings, brandColor: "red" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, brandColor: "#fff" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, secondaryColor: "#12345g" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, successColor: "green" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, dangerColor: "red" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, warningColor: "#ff0" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, mutedColor: "gray" })).toBeApiError(400);
+  });
+
+  test("rejects invalid images", async () => {
+    expect(await updateBranding({ ...emptyBrandingSettings, logo: "https://example.com/logo.png" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, logo: "data:text/html;base64,PHNjcmlwdD4=" })).toBeApiError(
+      400,
+    );
+    expect(
+      await updateBranding({ ...emptyBrandingSettings, favicon: "data:image/png;base64,not base64!" }),
+    ).toBeApiError(400);
+  });
+
+  test("rejects invalid links and empty texts", async () => {
+    // eslint-disable-next-line no-script-url
+    expect(await updateBranding({ ...emptyBrandingSettings, footerGdprLink: "javascript:alert(1)" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, footerHomeLink: "example.com" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, headerTitle: "" })).toBeApiError(400);
+  });
+
+  test("rejects missing branding fields", async () => {
+    expect(await updateBranding({ headerTitle: "Only title" })).toBeApiError(400);
+  });
+
+  test("creates an audit log entry listing changed fields", async () => {
+    await updateBranding(emptyBrandingSettings);
+    await updateSettings({
+      branding: { ...emptyBrandingSettings, headerTitle: "Changed", brandColor: "#000000" },
+      timezone: "Asia/Tokyo",
+      defaultLanguage: config.defaultLanguage === "fi" ? "en" : "fi",
+    });
+
+    const logs = await AuditLog.findAll({ where: { action: AuditEvent.EDIT_SETTINGS }, order: [["id", "ASC"]] });
+    expect(logs).toHaveLength(2);
+    expect(logs[1].user).toBe(adminUser.email);
+    expect(JSON.parse(logs[1].extra)).toEqual({
+      changed: ["headerTitle", "brandColor", "timezone", "defaultLanguage"],
+    });
+  });
+});
+
+describe("settings in other features", () => {
+  test("iCal feed uses the configured calendar name", async () => {
+    await testEvent();
+    const before = await server.inject({ method: "GET", url: "/api/ical" });
+    expect(before.payload).toContain(`X-WR-CALNAME:${config.branding.icalCalendarName}`);
+
+    await updateBranding({ ...emptyBrandingSettings, icalCalendarName: "Custom Calendar" });
+    const after = await server.inject({ method: "GET", url: "/api/ical" });
+    expect(after.payload).toContain("X-WR-CALNAME:Custom Calendar");
+  });
+
+  test("emails use the configured title and footer", async () => {
+    await updateBranding({
+      ...emptyBrandingSettings,
+      headerTitle: "Custom Signups",
+      mailFooterText: "Custom ry",
+      mailFooterLink: "https://custom.example.com/",
+    });
+    const response = await server.inject({
+      method: "POST",
+      url: "/api/admin/users",
+      body: { email: "invited@example.com" },
+      headers: { authorization: adminToken },
+    });
+    expect(response.statusCode).toBe(201);
+    expect(emailSend).toHaveBeenCalledTimes(1);
+    const html = emailSend.mock.calls[0][2];
+    expect(html).toContain("Custom Signups");
+    expect(html).toContain("Custom ry");
+    expect(html).toContain('href="https://custom.example.com/"');
+  });
+
+  test("emails without a known language use the configured default language", async () => {
+    await updateSettings({ branding: emptyBrandingSettings, timezone: config.timezone, defaultLanguage: "en" });
+    const response = await server.inject({
+      method: "POST",
+      url: "/api/admin/users",
+      body: { email: "invited@example.com" },
+      headers: { authorization: adminToken },
+    });
+    expect(response.statusCode).toBe(201);
+    expect(emailSend).toHaveBeenCalledTimes(1);
+    expect(emailSend.mock.calls[0][1]).toBe("User created for Ilmomasiina");
+  });
+});

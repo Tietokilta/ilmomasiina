@@ -2,6 +2,7 @@ import { createSelector } from "reselect";
 
 import { AdminEventResponse, OPTION_QUESTION_TYPES, PaymentMode } from "@tietokilta/ilmomasiina-models";
 import i18n from "../../i18n";
+import { getDefaultLanguage } from "../settings";
 import type { Root } from "../store";
 import { ConvertedEditorEvent, EditorEvent, EditorEventType } from "./types";
 
@@ -20,7 +21,7 @@ export const defaultEvent = (): EditorEvent => ({
   signupsPublic: false,
   languages: {},
   payments: PaymentMode.DISABLED,
-  defaultLanguage: DEFAULT_LANGUAGE,
+  defaultLanguage: getDefaultLanguage(),
 
   registrationStartDate: null,
   registrationEndDate: null,

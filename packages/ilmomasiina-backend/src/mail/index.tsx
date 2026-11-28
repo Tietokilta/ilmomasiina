@@ -4,9 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import inline from "web-resource-inliner";
 
-import { getBrandingSettings } from "../branding";
 import config from "../config";
 import i18n from "../i18n";
+import { getBranding, getDefaultLanguage } from "../settings";
 import Layout from "./components/Layout";
 import mailTransporter from "./config";
 import Confirmation, { ConfirmationMailParams } from "./templates/Confirmation";
@@ -24,7 +24,7 @@ const DOCTYPE =
 
 async function renderEmail(element: ReactElement, language: string): Promise<string> {
   const i18nInstance = i18n.cloneInstance({ lng: language });
-  const branding = await getBrandingSettings();
+  const branding = await getBranding();
 
   const wrapped = (
     <I18nextProvider i18n={i18nInstance}>
@@ -50,8 +50,8 @@ async function renderEmail(element: ReactElement, language: string): Promise<str
   });
 }
 
-function getLanguage(language: string | null): string {
-  return language || config.defaultLanguage;
+export async function getLanguage(language: string | null): Promise<string> {
+  return language || getDefaultLanguage();
 }
 
 const EmailService = {
@@ -68,7 +68,7 @@ const EmailService = {
 
   sendConfirmationMail: async (to: string, language: string | null, params: ConfirmationMailParams) => {
     try {
-      const lng = getLanguage(language);
+      const lng = await getLanguage(language);
       const subject = i18n.t(`emails.confirmation.${params.type}.subject`, { lng, event: params.event.title });
       const html = await renderEmail(<Confirmation {...params} />, lng);
       await EmailService.send(to, subject, html);
@@ -79,7 +79,7 @@ const EmailService = {
 
   sendPaymentConfirmationMail: async (to: string, language: string | null, params: PaymentMailParams) => {
     try {
-      const lng = getLanguage(language);
+      const lng = await getLanguage(language);
       const subject = i18n.t("emails.payment.subject", { lng, event: params.event.title });
       const html = await renderEmail(<Payment {...params} />, lng);
       await EmailService.send(to, subject, html);
@@ -90,7 +90,7 @@ const EmailService = {
 
   sendNewUserMail: async (to: string, language: string | null, params: CredentialsMailParams) => {
     try {
-      const lng = getLanguage(language);
+      const lng = await getLanguage(language);
       const subject = i18n.t("emails.newUser.subject", { lng });
       const html = await renderEmail(<NewUser {...params} />, lng);
       await EmailService.send(to, subject, html);
@@ -101,7 +101,7 @@ const EmailService = {
 
   sendResetPasswordMail: async (to: string, language: string | null, params: CredentialsMailParams) => {
     try {
-      const lng = getLanguage(language);
+      const lng = await getLanguage(language);
       const subject = i18n.t("emails.resetPassword.subject", { lng });
       const html = await renderEmail(<ResetPassword {...params} />, lng);
       await EmailService.send(to, subject, html);
@@ -112,7 +112,7 @@ const EmailService = {
 
   sendPromotedFromQueueMail: async (to: string, language: string | null, params: QueueMailParams) => {
     try {
-      const lng = getLanguage(language);
+      const lng = await getLanguage(language);
       const subject = i18n.t("emails.queueMail.subject", { lng, event: params.event.title });
       const html = await renderEmail(<QueueMail {...params} />, lng);
       await EmailService.send(to, subject, html);

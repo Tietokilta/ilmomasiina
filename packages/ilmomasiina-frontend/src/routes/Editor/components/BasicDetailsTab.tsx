@@ -8,6 +8,7 @@ import Combobox from "react-widgets/Combobox";
 import { PaymentMode } from "@tietokilta/ilmomasiina-models";
 import FieldRow from "../../../components/FieldRow";
 import { EditorEventType } from "../../../modules/editor/types";
+import { useFrontendNames } from "../../../modules/settings";
 import useStore from "../../../modules/store";
 import DateTimePicker from "./DateTimePicker";
 import useEditorErrors from "./errors";
@@ -81,6 +82,7 @@ const BasicDetailsTab = () => {
   const { allCategories, loadCategories } = useStore((state) => state.editor);
   const { t } = useTranslation();
   const formatError = useEditorErrors();
+  const frontendNames = useFrontendNames();
 
   const eventType = useFieldValue<EditorEventType>("eventType");
   const date = useFieldValue<Date | null>("date");
@@ -210,13 +212,13 @@ const BasicDetailsTab = () => {
           formatError={formatError}
         />
       )}
-      {FRONTEND_NAMES.length > 1 && (
+      {frontendNames.length > 1 && (
         <FieldRow
           name="preferredFrontend"
           label={t("editor.basic.preferredFrontend")}
           help={t("editor.basic.preferredFrontend.info")}
           as={SelectBox}
-          options={FRONTEND_NAMES.map((name) => [name, name] as [string, string])}
+          options={frontendNames.map((name) => [name, name] as [string, string])}
           formatError={formatError}
         />
       )}

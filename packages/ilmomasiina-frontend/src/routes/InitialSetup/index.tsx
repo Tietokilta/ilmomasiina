@@ -10,7 +10,7 @@ import { errorDesc } from "@tietokilta/ilmomasiina-client";
 import FieldFormGroup from "../../components/FieldFormGroup";
 import i18n, { TKey } from "../../i18n";
 import { loginToast } from "../../modules/auth";
-import { useBranding } from "../../modules/branding";
+import { useBranding } from "../../modules/settings";
 import useStore from "../../modules/store";
 import paths from "../../paths";
 import useBrandedDocumentTitle from "../../utils/useBrandedDocumentTitle";

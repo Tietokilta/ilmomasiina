@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { selectBrandingReady, selectShownBranding, useBrandingStore } from "../modules/branding";
+import { selectShownBranding, useSettingsStore } from "../modules/settings";
 import { computeThemeColorVariables, ThemeColorName } from "../utils/brandColor";
 
 /** Attribute marking the <link> element for a custom favicon. */
@@ -71,11 +71,10 @@ function applyFavicon(favicon: string | null) {
  * and the document title. The branding itself is loaded in index.tsx before the app is rendered.
  */
 export default function ApplyBranding() {
-  const branding = useBrandingStore(selectShownBranding);
-  const ready = useBrandingStore(selectBrandingReady);
+  const branding = useSettingsStore(selectShownBranding);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!branding) return;
     applyThemeColor("brand", branding.brandColor);
     applyThemeColor("secondary", branding.secondaryColor);
     applyThemeColor("success", branding.successColor);
@@ -85,7 +84,7 @@ export default function ApplyBranding() {
     applyThemeColorMeta(branding.brandColor);
     applyFavicon(branding.favicon);
     document.title = branding.headerTitle || defaultTitle;
-  }, [branding, ready]);
+  }, [branding]);
 
   return null;
 }

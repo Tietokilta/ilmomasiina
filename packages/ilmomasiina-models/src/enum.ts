@@ -83,7 +83,7 @@ export enum AuditEvent {
   START_PAYMENT = "payment.start",
   COMPLETE_PAYMENT = "payment.complete",
   EXPIRE_PAYMENT = "payment.expire",
-  EDIT_BRANDING = "branding.edit",
+  EDIT_SETTINGS = "settings.edit",
 }
 
 export enum ErrorCode {
@@ -110,6 +110,8 @@ export enum ErrorCode {
   PAYMENT_NOT_FOUND = "PaymentNotFound",
   PAYMENT_NOT_COMPLETE = "PaymentNotComplete",
   PAYMENT_RATE_LIMITED = "PaymentRateLimited",
+  INVALID_TIMEZONE = "InvalidTimezone",
+  INVALID_LANGUAGE = "InvalidLanguage",
 }
 
 export enum SignupFieldError {

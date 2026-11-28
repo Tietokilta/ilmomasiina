@@ -57,7 +57,7 @@ const SignupRow = ({ position, signup, showQuota }: SignupProps) => {
       ? t(`editor.signups.column.status.${signup.status}`)
       : null;
 
-  const formatPrice = usePriceFormatter(signup.currency ?? CURRENCY);
+  const formatPrice = usePriceFormatter(signup.currency);
   const isDeleted = Boolean(signup.deletedAt);
 
   return (

@@ -4,7 +4,7 @@ import { Container } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import { useBranding } from "../../modules/branding";
+import { useBranding } from "../../modules/settings";
 import paths from "../../paths";
 
 import "./Footer.scss";

@@ -11,23 +11,29 @@ export const knownLanguages = Object.keys(i18nResources) as KnownLanguage[];
 
 export type TKey = ParseKeys;
 
-void i18n
-  .use(LanguageDetector)
-  .use(initReactI18next)
-  .init({
-    resources: i18nResources,
-    fallbackLng: DEFAULT_LANGUAGE,
-    defaultNS,
-    supportedLngs: knownLanguages,
-    interpolation: {
-      // for React
-      escapeValue: false,
-    },
-    debug: !PROD,
-    react: {
-      nsMode: "fallback",
-    },
-  });
+/** Default language used if the settings fail to load. */
+export const FALLBACK_LANGUAGE: KnownLanguage = "fi";
+
+/** Initializes i18n. Must be called before rendering, once the default language is known. */
+export function initI18n(defaultLanguage: string) {
+  void i18n
+    .use(LanguageDetector)
+    .use(initReactI18next)
+    .init({
+      resources: i18nResources,
+      fallbackLng: defaultLanguage,
+      defaultNS,
+      supportedLngs: knownLanguages,
+      interpolation: {
+        // for React
+        escapeValue: false,
+      },
+      debug: !PROD,
+      react: {
+        nsMode: "fallback",
+      },
+    });
+}
 
 if (import.meta.hot) {
   // In development, accept updated translations without reloading the entire app.

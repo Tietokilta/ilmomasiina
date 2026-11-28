@@ -13,23 +13,10 @@ export const brandingSettings = Type.Interface(
   {},
 );
 
-/** Request body for updating the branding settings. */
-export const brandingUpdateBody = brandingSettings;
-
-/** Response schema for fetching the branding settings as an admin. */
-export const adminBrandingResponse = Type.Object({
-  settings: brandingSettings,
-  hasEnvVariables: Type.Boolean({
-    description: "Whether any legacy branding environment variables are still configured.",
-  }),
-});
-
+/** Editable branding settings visible to the frontend. */
+export type FrontendBrandingSettings = Static<typeof frontendBrandingSettings>;
 /** Editable branding settings, as stored. `null` always means "use the default". */
 export type BrandingSettings = Static<typeof brandingSettings>;
-/** Response schema for fetching the branding settings as an admin. */
-export type AdminBrandingResponse = Static<typeof adminBrandingResponse>;
-/** Request body for updating the branding settings. */
-export type BrandingUpdateBody = Static<typeof brandingUpdateBody>;
 
 /** All editable branding keys. */
 export const brandingKeys = Object.keys(brandingSettings.properties) as (keyof BrandingSettings)[];

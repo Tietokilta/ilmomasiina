@@ -208,7 +208,6 @@ B-tier App Service Plans have been tried and at least B1 doesn't seem to handle 
     - `MAIL_FROM` = "From" email for system messages
     - `MAILGUN_*` **or** `SMTP_*` for email credentials (see [_Email sending_](#email-sending))
     - `BASE_URL` = `https://{your-app-name}.azurewebsites.net/`
-    - `BRANDING_MAIL_FOOTER_TEXT` and `BRANDING_MAIL_FOOTER_LINK` (may be empty)
 7. Access the app at `https://{your-app-name}.azurewebsites.net/`.
     - If something is broken, check the *Log stream* page or read logs via `https://{your-app-name}.scm.azurewebsites.net/`.
 

@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { lruMemoize } from "reselect";
 
+import { useCurrency } from "../modules/settings";
+
 const formatFactory = lruMemoize(
   (locale: string, currency: string, opts: Partial<Intl.NumberFormatOptions>) => {
     const formatter = new Intl.NumberFormat(locale, {
@@ -18,11 +20,13 @@ const defaultOpts: Partial<Intl.NumberFormatOptions> = {
   trailingZeroDisplay: "stripIfInteger",
 };
 
-export function usePriceFormatter(currency = CURRENCY) {
+/** Returns a price formatter for the given currency, or the configured currency if not given. */
+export function usePriceFormatter(currency?: string | null) {
   const { t } = useTranslation();
   const locale = t("currencyFormat.locale");
+  const defaultCurrency = useCurrency();
 
-  return formatFactory(locale, currency, defaultOpts);
+  return formatFactory(locale, currency ?? defaultCurrency, defaultOpts);
 }
 
 const decimalOpts: Partial<Intl.NumberFormatOptions> = {
@@ -30,9 +34,11 @@ const decimalOpts: Partial<Intl.NumberFormatOptions> = {
   maximumFractionDigits: 2,
 };
 
-export function useDecimalPriceFormatter(currency = CURRENCY) {
+/** Returns a two-decimal price formatter for the given currency, or the configured currency if not given. */
+export function useDecimalPriceFormatter(currency?: string | null) {
   const { t } = useTranslation();
   const locale = t("currencyFormat.locale");
+  const defaultCurrency = useCurrency();
 
-  return formatFactory(locale, currency, decimalOpts);
+  return formatFactory(locale, currency ?? defaultCurrency, decimalOpts);
 }

@@ -19,6 +19,8 @@ interface Options<A, K, R> {
   formatKey?: (key: A) => K;
 }
 
+interface VoidOptions<K, R> extends Options<void, K, R> {}
+
 interface Ongoing<R> {
   promise: Promise<R>;
   created: number;
@@ -38,6 +40,8 @@ interface CachedGet<A, R> {
  *
  * Only the latest `maxSize` keys are preserved in the cache.
  */
+export default function createCache<R>(options: VoidOptions<unknown, R>): CachedGet<void, R>;
+export default function createCache<A, K, R>(options: Options<A, K, R>): CachedGet<A, R>;
 export default function createCache<A, K, R>({
   maxAgeMs,
   maxPendingAgeMs = maxAgeMs,

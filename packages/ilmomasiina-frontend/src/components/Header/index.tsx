@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import i18n from "../../i18n";
-import { useBranding } from "../../modules/branding";
+import { useBranding } from "../../modules/settings";
 import paths from "../../paths";
 
 import "./Header.scss";
@@ -26,7 +26,7 @@ const Header = () => {
         <Link to={paths.eventsList} className="navbar-brand">
           {logo && <img className="navbar-logo" src={logo} alt="Logo" />}
           <span className="d-none d-sm-inline">{headerTitle}</span>
-          <span className="d-sm-none">{headerTitleShort}</span>
+          <span className="d-sm-none">{headerTitleShort || headerTitle}</span>
         </Link>
         {language !== "fi" && (
           <Button onClick={() => i18n.changeLanguage("fi")}>{t("header.switchLanguage", { lng: "fi" })}</Button>

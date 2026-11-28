@@ -54,6 +54,24 @@ if (process.env.MAIL_DEFAULT_LANG) {
 
 const baseUrl = envString("BASE_URL");
 
+/** Environment variables that only provide defaults for admin-editable settings.
+ * These can be removed once the settings have been saved in the UI.
+ */
+const settingsEnvVariables = [
+  "BRANDING_HEADER_TITLE_TEXT",
+  "BRANDING_HEADER_TITLE_TEXT_SHORT",
+  "BRANDING_FOOTER_GDPR_TEXT",
+  "BRANDING_FOOTER_GDPR_LINK",
+  "BRANDING_FOOTER_HOME_TEXT",
+  "BRANDING_FOOTER_HOME_LINK",
+  "BRANDING_LOGIN_PLACEHOLDER_EMAIL",
+  "BRANDING_MAIL_FOOTER_TEXT",
+  "BRANDING_MAIL_FOOTER_LINK",
+  "BRANDING_ICAL_CALENDAR_NAME",
+  "APP_TIMEZONE",
+  "DEFAULT_LANGUAGE",
+];
+
 // Fill in default values in frontend config
 const baseFrontends = envJson("FRONTENDS", frontendsSchema, {});
 const frontends: FrontendsConfig = {
@@ -119,35 +137,39 @@ const config = {
   /** From: address for emails. */
   mailFrom: envString("MAIL_FROM"),
 
+  /** Whether any of the environment variables used as defaults for admin-editable settings are set. */
+  hasSettingsEnvVariables: settingsEnvVariables.some((name) => process.env[name] !== undefined),
+
+  /** Default values for branding settings. Admins can override these in the UI. */
   branding: {
-    /** Default title shown in the header. Admins can override this in the UI. */
+    /** Title shown in the header. */
     headerTitle: envString("BRANDING_HEADER_TITLE_TEXT", "Ilmomasiina"),
-    /** Default title shown in the header on small screens. Defaults to the full title. */
+    /** Title shown in the header on small screens. Defaults to the full title. */
     headerTitleShort: envString("BRANDING_HEADER_TITLE_TEXT_SHORT", null),
-    /** Default text of the privacy policy link in the footer. Empty to hide the link. */
+    /** Text of the privacy policy link in the footer. Empty to hide the link. */
     footerGdprText: envString("BRANDING_FOOTER_GDPR_TEXT", ""),
-    /** Default URL of the privacy policy link in the footer. */
+    /** URL of the privacy policy link in the footer. */
     footerGdprLink: envString("BRANDING_FOOTER_GDPR_LINK", ""),
-    /** Default text of the home page link in the footer. Empty to hide the link. */
+    /** Text of the home page link in the footer. Empty to hide the link. */
     footerHomeText: envString("BRANDING_FOOTER_HOME_TEXT", ""),
-    /** Default URL of the home page link in the footer. */
+    /** URL of the home page link in the footer. */
     footerHomeLink: envString("BRANDING_FOOTER_HOME_LINK", ""),
-    /** Default placeholder for email fields in the login and user forms. */
+    /** Placeholder for email fields in the login and user forms. */
     loginPlaceholderEmail: envString("BRANDING_LOGIN_PLACEHOLDER_EMAIL", ""),
     /** Text shown at the end of emails. */
-    mailFooterText: envString("BRANDING_MAIL_FOOTER_TEXT"),
+    mailFooterText: envString("BRANDING_MAIL_FOOTER_TEXT", "Ilmomasiina"),
     /** Link shown at the end of emails. */
-    mailFooterLink: envString("BRANDING_MAIL_FOOTER_LINK"),
+    mailFooterLink: envString("BRANDING_MAIL_FOOTER_LINK", baseUrl),
     /** Calendar name included in iCalendar exports. */
     icalCalendarName: envString("BRANDING_ICAL_CALENDAR_NAME", "Ilmomasiina"),
   },
-  /** Default language for emails, iCalendar exports, and signups for which no language is known. */
+  /** Initial for the default language setting. Admins can override this in the UI. */
   defaultLanguage: envEnum("DEFAULT_LANGUAGE", knownLanguages, "fi"),
 
   /** Domain name used for iCalendar UIDs. */
   icalUidDomain: envString("ICAL_UID_DOMAIN", null),
 
-  /** Timezone used for emails. */
+  /** Initial time zone for displaying dates. Admins can override this in the UI. */
   timezone: envString("APP_TIMEZONE", "Europe/Helsinki"),
 
   /** Canonical base URL for the app. Includes $PATH_PREFIX, but NOT a final "/".
@@ -245,8 +267,6 @@ if (config.stripeSecretKey && !config.stripeWebhookSecret) {
 }
 
 void i18n.init({
-  lng: config.defaultLanguage,
-  fallbackLng: config.defaultLanguage,
   resources: i18nResources,
   interpolation: {
     // for React

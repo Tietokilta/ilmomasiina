@@ -1,25 +1,25 @@
 import { ApiError } from "@tietokilta/ilmomasiina-client";
-import type { AdminBrandingResponse, BrandingResponse, BrandingUpdateBody } from "@tietokilta/ilmomasiina-models";
+import type { AdminSettings, SettingsUpdateBody } from "@tietokilta/ilmomasiina-models";
 import storeSlice from "../../utils/storeSlice";
 import type { Root } from "../store";
 
 export interface AdminSettingsState {
-  /** Stored branding settings and server defaults, for editing. */
-  branding: AdminBrandingResponse | null;
+  /** Stored settings, for editing. */
+  settings: AdminSettings | null;
   loadError?: ApiError;
 }
 
 const initialState: AdminSettingsState = {
-  branding: null,
+  settings: null,
 };
 
 export type AdminSettingsSlice = AdminSettingsState & {
   resetState: () => void;
-  getBranding: () => Promise<void>;
-  /** Saves the branding settings and returns the effective branding.
-   * The caller is responsible for applying it to the branding store.
+  getSettings: () => Promise<void>;
+  /** Saves the settings and returns the saved settings.
+   * The caller is responsible for applying them to the settings store.
    */
-  updateBranding: (data: BrandingUpdateBody) => Promise<BrandingResponse>;
+  updateSettings: (data: SettingsUpdateBody) => Promise<AdminSettings>;
 };
 
 export const adminSettingsSlice = storeSlice<Root>()(
@@ -28,19 +28,22 @@ export const adminSettingsSlice = storeSlice<Root>()(
     ...initialState,
     resetState,
 
-    getBranding: async () => {
+    getSettings: async () => {
       try {
-        const response = await get().auth.adminApiFetch<AdminBrandingResponse>("admin/branding");
-        setSlice({ branding: response, loadError: undefined });
+        const response = await get().auth.adminApiFetch<AdminSettings>("admin/settings");
+        setSlice({ settings: response, loadError: undefined });
       } catch (e) {
-        setSlice({ branding: null, loadError: e as ApiError });
+        setSlice({ settings: null, loadError: e as ApiError });
       }
     },
 
-    updateBranding: (data: BrandingUpdateBody) =>
-      get().auth.adminApiFetch<BrandingResponse>("admin/branding", {
+    updateSettings: async (data: SettingsUpdateBody) => {
+      const settings = await get().auth.adminApiFetch<AdminSettings>("admin/settings", {
         method: "PUT",
         body: data,
-      }),
+      });
+      setSlice({ settings });
+      return settings;
+    },
   }),
 );

@@ -1,10 +1,10 @@
 import type { PropsWithChildren } from "react";
 import { useTranslation } from "react-i18next";
 
-import { BrandingResponse } from "@tietokilta/ilmomasiina-models";
+import { BrandingSettings } from "@tietokilta/ilmomasiina-models";
 
 type Props = PropsWithChildren<{
-  branding: BrandingResponse;
+  branding: BrandingSettings;
 }>;
 
 export default function Layout({ branding: { headerTitle, mailFooterText, mailFooterLink }, children }: Props) {

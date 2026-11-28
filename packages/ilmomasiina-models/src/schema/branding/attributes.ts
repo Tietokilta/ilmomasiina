@@ -15,11 +15,11 @@ export const BRANDING_IMAGE_DATA_URL_PATTERN =
 const hexColorPattern = "^#[0-9a-fA-F]{6}$";
 
 /** Pattern for links: absolute http(s) URLs, mailto links or paths on the same site. */
-const linkPattern = "^(https?://|mailto:|/)";
+const linkPattern = "^($|https?://|mailto:|/)";
 
-const text = (description: string, maxLength = 200) =>
+const text = (description: string, minLength: number, maxLength: number) =>
   Type.String({
-    minLength: 1,
+    minLength,
     maxLength,
     description,
   });
@@ -33,19 +33,19 @@ const link = (description: string) =>
 
 /** Text settings visible to the frontend. */
 export const frontendBrandingTexts = Type.Object({
-  headerTitle: text("Title shown in the header.", 100),
-  headerTitleShort: text("Title shown in the header on small screens.", 100),
-  footerGdprText: text("Text of the privacy policy link in the footer. Empty to hide."),
+  headerTitle: text("Title shown in the header.", 1, 100),
+  headerTitleShort: text("Title shown in the header on small screens. Defaults to the full title.", 0, 100),
+  footerGdprText: text("Text of the privacy policy link in the footer. Empty to hide.", 0, 200),
   footerGdprLink: link("URL of the privacy policy link in the footer. Empty to hide."),
-  footerHomeText: text("Text of the home page link in the footer. Empty to hide."),
+  footerHomeText: text("Text of the home page link in the footer. Empty to hide.", 0, 200),
   footerHomeLink: link("URL of the home page link in the footer. Empty to hide."),
+  loginPlaceholderEmail: text("Placeholder shown in email fields of the login and user forms", 0, 200),
 });
 
 /** Text settings for backend use only. */
 export const backendBrandingTexts = Type.Object({
-  loginPlaceholderEmail: text("Placeholder shown in email fields of the login and user forms", 255),
-  icalCalendarName: text("Calendar name in the iCal feed", 100),
-  mailFooterText: text("Footer text in emails", 500),
+  icalCalendarName: text("Calendar name in the iCal feed", 0, 100),
+  mailFooterText: text("Footer text in emails", 0, 500),
   mailFooterLink: link("Footer link in emails"),
 });
 

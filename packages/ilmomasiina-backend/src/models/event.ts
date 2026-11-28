@@ -310,11 +310,6 @@ export default function setupEventModel(sequelize: Sequelize) {
       defaultLanguage: {
         type: DataTypes.STRING(8),
         allowNull: false,
-        // The default value used for this depends on config, so we can't set it in the database easily.
-        get(): string {
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- sequelize mistyping
-          return this.getDataValue("defaultLanguage") ?? config.defaultLanguage;
-        },
       },
     },
     {

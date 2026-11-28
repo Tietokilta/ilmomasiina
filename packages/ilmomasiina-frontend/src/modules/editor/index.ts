@@ -12,7 +12,9 @@ import {
   SignupID,
   WouldMoveSignupsToQueueError,
 } from "@tietokilta/ilmomasiina-models";
+import { FALLBACK_LANGUAGE } from "../../i18n";
 import storeSlice from "../../utils/storeSlice";
+import { getDefaultLanguage } from "../settings";
 import type { Root } from "../store";
 import { editorEventToServer } from "./selectors";
 import type {
@@ -28,7 +30,8 @@ const initialState: EditorState = {
   event: null,
   isNew: true,
   slugAvailability: null,
-  selectedLanguage: DEFAULT_LANGUAGE,
+  // Replaced harmlessly when the event is loaded.
+  selectedLanguage: FALLBACK_LANGUAGE,
   allCategories: null,
   moveToQueueModal: null,
   editConflictModal: null,
@@ -96,7 +99,7 @@ export const editorSlice = storeSlice<Root>()("editor", (set, get, store, getSli
     setSlice({
       event,
       isNew,
-      selectedLanguage: event?.defaultLanguage ?? DEFAULT_LANGUAGE,
+      selectedLanguage: event?.defaultLanguage ?? getDefaultLanguage(),
       loadError: undefined,
     }),
 

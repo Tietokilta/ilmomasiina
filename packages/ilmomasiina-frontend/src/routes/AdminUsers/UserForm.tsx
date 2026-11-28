@@ -9,7 +9,7 @@ import { toast } from "react-toastify";
 import { ApiError, errorDesc } from "@tietokilta/ilmomasiina-client";
 import FieldFormGroup from "../../components/FieldFormGroup";
 import type { TKey } from "../../i18n";
-import { useBranding } from "../../modules/branding";
+import { useBranding } from "../../modules/settings";
 import useStore from "../../modules/store";
 
 type FormData = {
