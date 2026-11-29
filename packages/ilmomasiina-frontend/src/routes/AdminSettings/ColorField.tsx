@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import FieldRow from "../../components/FieldRow";
 import { isHexColor } from "../../utils/themeColor";
+import { useFieldValue } from "../Editor/components/hooks";
 
 /** Reads a compiled default color, exposed as a CSS variable in `styles/_branding.scss`. */
 function useDefaultColor(variable: string) {
@@ -23,14 +24,18 @@ type Props = {
   help: string;
   /** CSS variable holding the compiled default color. */
   defaultVariable: string;
+  /** Another color field whose value is the default when set, e.g. the brand color for the primary color. */
+  inheritFrom?: string;
 };
 
 /** Color picker and hex text input for a theme color. */
-export default function ColorField({ name, label, help, defaultVariable }: Props) {
+export default function ColorField({ name, label, help, defaultVariable, inheritFrom }: Props) {
   // Store an empty value as null, meaning "use default".
   const { input, meta } = useField<string | null>(name, { parse: (value: string | null) => value || null });
   const { t } = useTranslation();
-  const defaultColor = useDefaultColor(defaultVariable);
+  const compiledDefault = useDefaultColor(defaultVariable);
+  const inherited = useFieldValue<string | null>(inheritFrom ?? name);
+  const defaultColor = inheritFrom && inherited && isHexColor(inherited) ? inherited.trim() : compiledDefault;
   const value = input.value ?? "";
   const pickerValue = isHexColor(value) ? value : defaultColor;
   return (

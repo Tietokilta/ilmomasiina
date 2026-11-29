@@ -76,6 +76,11 @@ $ilmo-body-colors: (
 :root {
   @include ilmo-default-theme-colors;
 
+  // The brand color is only used by the header, so it doesn't need the full set of variables.
+  --ilmo-brand-color: #{$brand};
+  --ilmo-brand-contrast: #{color-contrast($brand)};
+  --ilmo-default-brand-color: #{$brand};
+
   // Exposed so the admin UI can show the compiled default colors in the color pickers.
   @each $name, $color in $ilmo-theme-colors {
     --ilmo-default-#{$name}-color: #{$color};

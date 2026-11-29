@@ -21,8 +21,10 @@ const BODY_COLOR_VARIABLES = {
 };
 type BodyColorName = keyof typeof BODY_COLOR_VARIABLES;
 
-/** Colors that can be customized at runtime. */
-export type ThemeColorName = "primary" | "secondary" | "success" | "info" | "warning" | "danger" | BodyColorName;
+/** Colors that can be customized at runtime. The header color is only used by the header, and falls back to
+ * the primary color in CSS when not set. */
+export type ThemeColorName =
+  "primary" | "secondary" | "success" | "info" | "warning" | "danger" | "brand" | BodyColorName;
 
 const WHITE = "#ffffff";
 const BLACK = "#000000";
@@ -46,6 +48,7 @@ export function computeThemeColorVariables(name: ThemeColorName, rawHex: string)
   const hex = color.toHex();
   const rgb = toRgbList(color);
 
+  // Body colors only drive their own variables, nonstandard names.
   if (name in BODY_COLOR_VARIABLES) {
     const variable = BODY_COLOR_VARIABLES[name as BodyColorName];
     return {
@@ -57,6 +60,9 @@ export function computeThemeColorVariables(name: ThemeColorName, rawHex: string)
   // Like Bootstrap's color-contrast(): prefer white text when it reaches the minimum contrast ratio.
   const whiteContrast = color.contrast(WHITE);
   const contrast = whiteContrast >= MIN_CONTRAST_RATIO || whiteContrast >= color.contrast(BLACK) ? WHITE : BLACK;
+
+  // The brand color is only used by the header.
+  if (name === "brand") return { "--ilmo-brand-color": hex, "--ilmo-brand-contrast": contrast };
 
   const vars: Record<string, string> = {
     // Bootstrap's theme color variables, used by utilities like .text-success, components like .alert-success,

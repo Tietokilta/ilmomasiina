@@ -3,7 +3,7 @@
 // The theme color variables are defined in styles/_branding.scss and overridden at runtime by ApplyBranding.
 
 .navbar {
-  background: var(--bs-primary);
+  background: var(--ilmo-brand-color);
   margin-bottom: 1.5rem;
   --bs-navbar-brand-margin-end: auto !important;
 }
@@ -11,7 +11,7 @@
 .navbar-brand {
   display: flex !important;
   align-items: center;
-  color: var(--ilmo-primary-contrast) !important;
+  color: var(--ilmo-brand-contrast) !important;
   text-transform: uppercase;
   font-weight: 600;
   letter-spacing: 1px;

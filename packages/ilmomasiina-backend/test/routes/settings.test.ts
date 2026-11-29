@@ -26,6 +26,7 @@ export const emptyBrandingSettings: BrandingSettings = {
   icalCalendarName: "Test Guild Events",
   mailFooterText: "Test Guild ry",
   mailFooterLink: "https://example.com/",
+  brandColor: null,
   primaryColor: null,
   secondaryColor: null,
   successColor: null,
@@ -44,6 +45,7 @@ const testImage =
 
 const customBranding: BrandingSettings = {
   ...emptyBrandingSettings,
+  brandColor: "#222222",
   primaryColor: "#123abc",
   secondaryColor: "#abc123",
   successColor: "#00aa00",

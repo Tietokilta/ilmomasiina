@@ -166,10 +166,17 @@ const SettingsForm = ({ settings }: Props) => {
 
           <h2>{t("adminSettings.colors.title")}</h2>
           <ColorField
+            name="branding.brandColor"
+            label={t("adminSettings.branding.brandColor")}
+            help={t("adminSettings.branding.brandColor.help")}
+            defaultVariable="--ilmo-default-brand-color"
+          />
+          <ColorField
             name="branding.primaryColor"
             label={t("adminSettings.branding.primaryColor")}
             help={t("adminSettings.branding.primaryColor.help")}
             defaultVariable="--ilmo-default-primary-color"
+            inheritFrom="branding.brandColor"
           />
           <ColorField
             name="branding.secondaryColor"

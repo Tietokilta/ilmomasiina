@@ -1,7 +1,8 @@
 // Default theme colors. Defined before the imports below for use in Ilmomasiina's SCSS, and passed to
 // Bootstrap in app.scss. Admins can override these at runtime, see _branding.scss.
 
-$primary: #0a0d10;
+$brand: #0a0d10; // header color
+$primary: $brand;
 $secondary: #0a0d10;
 $red: #d74949; // further assigned to $danger by Bootstrap
 $green: #319236; // further assigned to $success by Bootstrap

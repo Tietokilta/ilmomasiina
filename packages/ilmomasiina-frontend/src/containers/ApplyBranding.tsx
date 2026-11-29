@@ -12,6 +12,7 @@ const THEME_COLOR_ATTRIBUTE = "data-ilmo-theme-color";
 let defaultIconLinks: HTMLLinkElement[] | null = null;
 const appliedColorVariables: Record<ThemeColorName, string[]> = {
   "primary": [],
+  "brand": [],
   "secondary": [],
   "success": [],
   "info": [],
@@ -36,14 +37,14 @@ function applyThemeColor(name: ThemeColorName, color: string | null) {
   }
 }
 
-/** Sets the browser UI color (e.g. mobile address bar) to the primary color, or removes it. */
-function applyThemeColorMeta(primaryColor: string | null) {
+/** Sets the browser UI color (e.g. mobile address bar) to the brand color, or removes it. */
+function applyThemeColorMeta(brandColor: string | null) {
   const { head } = document;
   for (const meta of head.querySelectorAll(`meta[${THEME_COLOR_ATTRIBUTE}]`)) meta.remove();
-  if (primaryColor) {
+  if (brandColor) {
     const meta = document.createElement("meta");
     meta.name = "theme-color";
-    meta.content = primaryColor;
+    meta.content = brandColor;
     meta.setAttribute(THEME_COLOR_ATTRIBUTE, "");
     head.appendChild(meta);
   }
@@ -77,7 +78,8 @@ export default function ApplyBranding() {
 
   useEffect(() => {
     if (!branding) return;
-    applyThemeColor("primary", branding.primaryColor);
+    applyThemeColor("brand", branding.brandColor);
+    applyThemeColor("primary", branding.primaryColor ?? branding.brandColor);
     applyThemeColor("secondary", branding.secondaryColor);
     applyThemeColor("success", branding.successColor);
     applyThemeColor("info", branding.infoColor);
@@ -85,7 +87,7 @@ export default function ApplyBranding() {
     applyThemeColor("danger", branding.dangerColor);
     applyThemeColor("subdued", branding.subduedColor);
     applyThemeColor("subdued-bg", branding.subduedBgColor);
-    applyThemeColorMeta(branding.primaryColor);
+    applyThemeColorMeta(branding.brandColor);
     applyFavicon(branding.favicon);
     document.title = branding.headerTitle || defaultTitle;
   }, [branding]);

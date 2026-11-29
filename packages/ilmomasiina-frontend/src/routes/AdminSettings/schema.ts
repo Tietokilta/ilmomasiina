@@ -27,6 +27,7 @@ export const brandingSchema: ZodType<BrandingSettings> = z.object({
   icalCalendarName: text(0, 100),
   mailFooterText: text(0, 500),
   mailFooterLink: link,
+  brandColor: color,
   primaryColor: color,
   secondaryColor: color,
   successColor: color,
