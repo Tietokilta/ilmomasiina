@@ -4,6 +4,7 @@ import moment from "moment";
 import { Optional, UniqueConstraintError } from "sequelize";
 
 import { OPTION_QUESTION_TYPES, PaymentMode, QuestionID, QuestionType } from "@tietokilta/ilmomasiina-models";
+import AdminPasswordAuth from "../src/authentication/adminPasswordAuth";
 import config from "../src/config";
 import { Answer, AnswerCreationAttributes } from "../src/models/answer";
 import { Event, EventAttributes } from "../src/models/event";
@@ -13,10 +14,18 @@ import { Signup, SignupAttributes, SignupCreationAttributes } from "../src/model
 import { User } from "../src/models/user";
 import { computePrice, getQuotaProducts, validateAnswersAndGetProducts } from "../src/routes/signups/updateSignup";
 
+/** Credentials of the admin user created for each test. Left in the test database after tests, usable for manual testing. */
+export const TEST_ADMIN_EMAIL = "admin@ilmomasiina.test";
+export const TEST_ADMIN_PASSWORD = "test-admin-password";
+
+// Hashing is slow, so only do it once per test file.
+let testAdminPasswordHash: string | undefined;
+
 export function testUser() {
+  testAdminPasswordHash ??= AdminPasswordAuth.createHash(TEST_ADMIN_PASSWORD);
   return User.create({
-    email: faker.internet.email(),
-    password: faker.internet.password(),
+    email: TEST_ADMIN_EMAIL,
+    password: testAdminPasswordHash,
   });
 }
 
