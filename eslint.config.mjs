@@ -94,9 +94,14 @@ export default defineConfig(
     extends: [vitest.configs.recommended],
   },
 
-  // Allow console in the backend and tests.
+  // Allow console in the backend, dev scripts and tests.
   {
-    files: ["packages/ilmomasiina-backend/**/*.{ts,tsx}", "**/test/**/*.{ts,tsx}", "**/*.test.{ts,tsx}"],
+    files: [
+      "packages/ilmomasiina-backend/**/*.{ts,tsx}",
+      "**/test/**/*.{ts,tsx}",
+      "**/*.test.{ts,tsx}",
+      "**/*.config.{mts,ts,mjs,js}",
+    ],
     rules: {
       "no-console": "off",
     },
