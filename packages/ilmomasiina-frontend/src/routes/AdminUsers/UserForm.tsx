@@ -60,7 +60,7 @@ const UserForm = () => {
             )}
           </FieldFormGroup>
           <p>{t("adminUsers.createUser.passwordInfo")}</p>
-          <Button type="submit" variant="secondary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? <Spinner animation="border" /> : t("adminUsers.createUser.submit")}
           </Button>
         </BsForm>

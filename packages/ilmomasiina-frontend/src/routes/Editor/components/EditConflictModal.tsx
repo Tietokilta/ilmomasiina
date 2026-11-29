@@ -109,7 +109,7 @@ const EditConflictModal = ({ onSave }: Props) => {
         <p>{t("editor.editConflict.info2")}</p>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="muted" onClick={editConflictDismissed}>
+        <Button variant="link" onClick={editConflictDismissed}>
           {t("editor.editConflict.action.cancel")}
         </Button>
         <Button variant="secondary" onClick={revert}>

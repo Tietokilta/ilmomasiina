@@ -116,21 +116,21 @@ const LanguageVersion = ({ language }: VersionProps) => {
     <div className="event-editor--language-version">
       <span>
         {t("languageName", { lng: language })}
-        {labels.length > 0 && <span className="text-muted"> ({labels.join(", ")})</span>}
+        {labels.length > 0 && <span className="text-body-secondary"> ({labels.join(", ")})</span>}
       </span>
       <ButtonGroup size="sm">
         {!isPresent && !isDefault && (
-          <Button variant="primary" size="sm" onClick={add}>
+          <Button variant="secondary" size="sm" onClick={add}>
             {t("editor.basic.languages.add")}
           </Button>
         )}
         {(isDefault || isPresent) && !isEditing && (
-          <Button variant="primary" size="sm" onClick={edit}>
+          <Button variant="secondary" size="sm" onClick={edit}>
             {t("editor.basic.languages.edit")}
           </Button>
         )}
         {!isDefault && (
-          <Button variant="primary" size="sm" onClick={setAsDefault}>
+          <Button variant="secondary" size="sm" onClick={setAsDefault}>
             {t("editor.basic.languages.setDefault")}
           </Button>
         )}

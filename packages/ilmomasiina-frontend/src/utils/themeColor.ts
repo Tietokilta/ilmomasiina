@@ -14,8 +14,15 @@ export function isHexColor(value: string): boolean {
   return /^#[0-9a-f]{6}$/i.test(value.trim());
 }
 
-/** Theme colors that can be customized at runtime. */
-export type ThemeColorName = "primary" | "secondary" | "success" | "info" | "warning" | "danger" | "muted";
+/** Body colors aren't used for buttons, so they only drive Bootstrap's body-level variables. */
+const BODY_COLOR_VARIABLES = {
+  "subdued": "--bs-secondary-color",
+  "subdued-bg": "--bs-secondary-bg",
+};
+type BodyColorName = keyof typeof BODY_COLOR_VARIABLES;
+
+/** Colors that can be customized at runtime. */
+export type ThemeColorName = "primary" | "secondary" | "success" | "info" | "warning" | "danger" | BodyColorName;
 
 const WHITE = "#ffffff";
 const BLACK = "#000000";
@@ -31,30 +38,35 @@ function toRgbList(color: Colord): string {
 
 /** Computes the CSS custom properties needed to apply a theme color at runtime.
  *
- * The generic variables are named `--ilmo-<name>-*` and used by `styles/_branding.scss`.
+ * These are the same variables `styles/_branding.scss` declares for the compiled defaults.
  */
 export function computeThemeColorVariables(name: ThemeColorName, rawHex: string): Record<string, string> | null {
   if (!isHexColor(rawHex)) return null;
   const color = colord(rawHex.trim());
+  const hex = color.toHex();
+  const rgb = toRgbList(color);
+
+  if (name in BODY_COLOR_VARIABLES) {
+    const variable = BODY_COLOR_VARIABLES[name as BodyColorName];
+    return {
+      [variable]: hex,
+      [`${variable}-rgb`]: rgb,
+    };
+  }
 
   // Like Bootstrap's color-contrast(): prefer white text when it reaches the minimum contrast ratio.
   const whiteContrast = color.contrast(WHITE);
   const contrast = whiteContrast >= MIN_CONTRAST_RATIO || whiteContrast >= color.contrast(BLACK) ? WHITE : BLACK;
 
-  const hex = color.toHex();
-  const rgb = toRgbList(color);
   const vars: Record<string, string> = {
-    [`--ilmo-${name}-color`]: hex,
-    [`--ilmo-${name}-rgb`]: rgb,
-    [`--ilmo-${name}-contrast`]: contrast,
-    // Bootstrap's theme color variables, used by utilities like .text-success and components like .alert-success.
-    // The derived shades match Bootstrap's Sass.
-    // --bs-muted-* isn't used by Bootstrap, but won't break anything.
+    // Bootstrap's theme color variables, used by utilities like .text-success, components like .alert-success,
+    // and our own styles. The derived shades match Bootstrap's Sass.
     [`--bs-${name}`]: hex,
     [`--bs-${name}-rgb`]: rgb,
     [`--bs-${name}-text-emphasis`]: color.mix(BLACK, 0.6).toHex(),
     [`--bs-${name}-bg-subtle`]: color.mix(WHITE, 0.8).toHex(),
     [`--bs-${name}-border-subtle`]: color.mix(WHITE, 0.6).toHex(),
+    [`--ilmo-${name}-contrast`]: contrast,
   };
   if (name === "primary") {
     const linkHover = color.mix(BLACK, 0.2);

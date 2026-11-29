@@ -2,22 +2,34 @@
 
 // Runtime theme color support.
 //
-// Theme colors flow through --ilmo-<name>-* CSS variables. The defaults are computed here from the
-// compiled Sass variables, and ApplyBranding overrides the variables on <html> when an admin has
-// configured custom colors. Everything else uses the variables unconditionally.
+// Colors flow through Bootstrap's --bs-* CSS variables, plus --ilmo-<name>-* for values Bootstrap has no
+// variables for. The defaults are declared here from the compiled Sass variables, and ApplyBranding overrides
+// the same variables on <html> when an admin has configured custom colors (see utils/themeColor.ts).
+// Everything else uses the variables unconditionally.
 
-// Declares the base variables for one theme color. ApplyBranding sets the same ones at runtime.
+// Declares the base variables for one theme color. The shades match Bootstrap's Sass.
 @mixin ilmo-theme-color-variables($name, $color) {
-  --ilmo-#{$name}-color: #{$color};
-  --ilmo-#{$name}-rgb: #{to-rgb($color)};
+  --bs-#{$name}: #{$color};
+  --bs-#{$name}-rgb: #{to-rgb($color)};
+  --bs-#{$name}-text-emphasis: #{shade-color($color, 60%)};
+  --bs-#{$name}-bg-subtle: #{tint-color($color, 80%)};
+  --bs-#{$name}-border-subtle: #{tint-color($color, 60%)};
   --ilmo-#{$name}-contrast: #{color-contrast($color)};
+
+  @if $name == primary {
+    $link-hover: shade-color($color, 20%);
+    --bs-link-color: #{$color};
+    --bs-link-color-rgb: #{to-rgb($color)};
+    --bs-link-hover-color: #{$link-hover};
+    --bs-link-hover-color-rgb: #{to-rgb($link-hover)};
+  }
 }
 
 // Declares the variables derived from the base variables of one theme color. These must be redeclared
 // wherever the base variables are, since var() is resolved where a custom property is declared.
 // Hover and active states mix toward the contrast color, i.e. get lighter for dark colors and darker for light.
 @mixin ilmo-theme-color-derived-variables($name) {
-  $color: var(--ilmo-#{$name}-color);
+  $color: var(--bs-#{$name});
   $contrast: var(--ilmo-#{$name}-contrast);
   --ilmo-#{$name}-hover-bg: color-mix(in srgb, #{$color}, #{$contrast} 15%);
   --ilmo-#{$name}-hover-border: color-mix(in srgb, #{$color}, #{$contrast} 20%);
@@ -33,14 +45,31 @@ $ilmo-theme-colors: (
   info: $info,
   warning: $warning,
   danger: $danger,
-  muted: $text-muted,
 );
 
-// Declares the default variables for all theme colors.
+// Body colors aren't used for buttons, so they only drive Bootstrap's body-level --bs-<variable>.
+$ilmo-body-colors: (
+  subdued: (
+    secondary-color,
+    $body-secondary-color,
+  ),
+  subdued-bg: (
+    secondary-bg,
+    $body-secondary-bg,
+  ),
+);
+
+// Declares the default variables for all colors.
 @mixin ilmo-default-theme-colors {
   @each $name, $color in $ilmo-theme-colors {
     @include ilmo-theme-color-variables($name, $color);
     @include ilmo-theme-color-derived-variables($name);
+  }
+  @each $name, $entry in $ilmo-body-colors {
+    $variable: nth($entry, 1);
+    $color: nth($entry, 2);
+    --bs-#{$variable}: #{$color};
+    --bs-#{$variable}-rgb: #{to-rgb($color)};
   }
 }
 
@@ -50,6 +79,9 @@ $ilmo-theme-colors: (
   // Exposed so the admin UI can show the compiled default colors in the color pickers.
   @each $name, $color in $ilmo-theme-colors {
     --ilmo-default-#{$name}-color: #{$color};
+  }
+  @each $name, $entry in $ilmo-body-colors {
+    --ilmo-default-#{$name}-color: #{nth($entry, 2)};
   }
 }
 
@@ -62,33 +94,33 @@ $ilmo-theme-colors: (
 // Solid button variables for a theme color.
 @mixin ilmo-button-variant($name) {
   --bs-btn-color: var(--ilmo-#{$name}-contrast);
-  --bs-btn-bg: var(--ilmo-#{$name}-color);
-  --bs-btn-border-color: var(--ilmo-#{$name}-color);
+  --bs-btn-bg: var(--bs-#{$name});
+  --bs-btn-border-color: var(--bs-#{$name});
   --bs-btn-hover-color: var(--ilmo-#{$name}-contrast);
   --bs-btn-hover-bg: var(--ilmo-#{$name}-hover-bg);
   --bs-btn-hover-border-color: var(--ilmo-#{$name}-hover-border);
-  --bs-btn-focus-shadow-rgb: var(--ilmo-#{$name}-rgb);
+  --bs-btn-focus-shadow-rgb: var(--bs-#{$name}-rgb);
   --bs-btn-active-color: var(--ilmo-#{$name}-contrast);
   --bs-btn-active-bg: var(--ilmo-#{$name}-active-bg);
   --bs-btn-active-border-color: var(--ilmo-#{$name}-active-border);
   --bs-btn-disabled-color: var(--ilmo-#{$name}-contrast);
-  --bs-btn-disabled-bg: var(--ilmo-#{$name}-color);
-  --bs-btn-disabled-border-color: var(--ilmo-#{$name}-color);
+  --bs-btn-disabled-bg: var(--bs-#{$name});
+  --bs-btn-disabled-border-color: var(--bs-#{$name});
 }
 
 // Outline button variables for a theme color.
 @mixin ilmo-button-outline-variant($name) {
-  --bs-btn-color: var(--ilmo-#{$name}-color);
-  --bs-btn-border-color: var(--ilmo-#{$name}-color);
+  --bs-btn-color: var(--bs-#{$name});
+  --bs-btn-border-color: var(--bs-#{$name});
   --bs-btn-hover-color: var(--ilmo-#{$name}-contrast);
-  --bs-btn-hover-bg: var(--ilmo-#{$name}-color);
-  --bs-btn-hover-border-color: var(--ilmo-#{$name}-color);
-  --bs-btn-focus-shadow-rgb: var(--ilmo-#{$name}-rgb);
+  --bs-btn-hover-bg: var(--bs-#{$name});
+  --bs-btn-hover-border-color: var(--bs-#{$name});
+  --bs-btn-focus-shadow-rgb: var(--bs-#{$name}-rgb);
   --bs-btn-active-color: var(--ilmo-#{$name}-contrast);
-  --bs-btn-active-bg: var(--ilmo-#{$name}-color);
-  --bs-btn-active-border-color: var(--ilmo-#{$name}-color);
-  --bs-btn-disabled-color: var(--ilmo-#{$name}-color);
-  --bs-btn-disabled-border-color: var(--ilmo-#{$name}-color);
+  --bs-btn-active-bg: var(--bs-#{$name});
+  --bs-btn-active-border-color: var(--bs-#{$name});
+  --bs-btn-disabled-color: var(--bs-#{$name});
+  --bs-btn-disabled-border-color: var(--bs-#{$name});
 }
 
 // Form validation state colors for a theme color.
@@ -97,16 +129,16 @@ $ilmo-theme-colors: (
   .form-select.is-#{$state},
   .was-validated .form-control:#{$state},
   .was-validated .form-select:#{$state} {
-    border-color: var(--ilmo-#{$name}-color);
+    border-color: var(--bs-#{$name});
 
     &:focus {
-      border-color: var(--ilmo-#{$name}-color);
-      box-shadow: 0 0 0 $focus-ring-width rgba(var(--ilmo-#{$name}-rgb), 0.25);
+      border-color: var(--bs-#{$name});
+      box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-#{$name}-rgb), 0.25);
     }
   }
 
   .#{$state}-feedback {
-    color: var(--ilmo-#{$name}-color);
+    color: var(--bs-#{$name});
   }
 }
 
@@ -151,22 +183,24 @@ $ilmo-theme-colors: (
 .form-select:focus,
 .form-check-input:focus {
   border-color: var(--ilmo-primary-focus-border);
-  box-shadow: 0 0 0 $focus-ring-width rgba(var(--ilmo-primary-rgb), 0.25);
+  box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-primary-rgb), 0.25);
 }
 
 .form-check-input:checked {
-  background-color: var(--ilmo-primary-color);
-  border-color: var(--ilmo-primary-color);
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
 }
 
 @include ilmo-validation-variant(success, valid);
 @include ilmo-validation-variant(danger, invalid);
 
-.text-muted {
-  color: var(--ilmo-muted-color) !important;
+.progress,
+.progress-stacked {
+  --bs-progress-bar-bg: var(--bs-primary);
+  --bs-progress-bar-color: var(--ilmo-primary-contrast);
 }
 
 .dropdown-menu {
-  --bs-dropdown-link-active-bg: var(--ilmo-primary-color);
+  --bs-dropdown-link-active-bg: var(--bs-primary);
   --bs-dropdown-link-active-color: var(--ilmo-primary-contrast);
 }

@@ -20,6 +20,10 @@ import SignupCountdown from "../../SingleEvent/components/SignupCountdown";
 import LanguageSelect from "./LanguageSelect";
 import { editorEventToUserEvent, previewDummySignup } from "./userComponentInterop";
 
+// The previewed components' styles are normally imported by their routes, which may not have been loaded yet.
+import "../../EditSignup/EditSignup.scss";
+import "../../SingleEvent/SingleEvent.scss";
+
 const PreviewTab = () => {
   const { values } = useFormState<EditorEvent>();
   const [previewingForm, setPreviewingForm] = useState(false);

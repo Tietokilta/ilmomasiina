@@ -33,7 +33,8 @@ export const brandingSchema: ZodType<BrandingSettings> = z.object({
   infoColor: color,
   warningColor: color,
   dangerColor: color,
-  mutedColor: color,
+  subduedColor: color,
+  subduedBgColor: color,
   logo: image,
   favicon: image,
 });

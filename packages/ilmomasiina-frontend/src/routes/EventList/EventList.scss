@@ -23,13 +23,13 @@ table.ilmo--event-list {
     color: var(--bs-body-color);
   }
   tr.ilmo--signup-opened td.ilmo--signup-state {
-    color: var(--ilmo-success-color);
+    color: var(--bs-success);
   }
   tr.ilmo--signup-closed td.ilmo--signup-state {
-    color: var(--ilmo-danger-color);
+    color: var(--bs-danger);
   }
   tr.ilmo--signup-disabled td.ilmo--signup-state {
-    color: var(--ilmo-muted-color);
+    color: var(--bs-secondary-color);
   }
 }
 

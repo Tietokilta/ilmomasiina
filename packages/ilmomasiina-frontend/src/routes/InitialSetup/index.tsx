@@ -116,7 +116,7 @@ const InitialSetup = () => {
                 />
               )}
             </FieldFormGroup>
-            <Button type="submit" variant="secondary" disabled={submitting}>
+            <Button type="submit" variant="primary" disabled={submitting}>
               {t("initialSetup.submit")}
             </Button>
           </BsForm>

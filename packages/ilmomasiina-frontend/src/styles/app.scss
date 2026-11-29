@@ -8,7 +8,8 @@
   $red: $red,
   // further assigned to $success by Bootstrap
   $green: $green,
-  $text-muted: $text-muted,
+  $body-secondary-color: $body-secondary-color,
+  $body-secondary-bg: $body-secondary-bg,
 
   // Typography
   $font-family-sans-serif: ("Open Sans", sans-serif),
@@ -58,7 +59,7 @@ h2 {
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: var(--ilmo-muted-color);
+  color: var(--bs-secondary-color);
 }
 
 h3 {

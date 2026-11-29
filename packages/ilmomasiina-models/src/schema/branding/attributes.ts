@@ -75,7 +75,8 @@ export const brandingThemeSettings = Type.Object({
   infoColor: optionalColor("Info color, used for informational messages"),
   warningColor: optionalColor("Warning color, used for warning buttons and messages"),
   dangerColor: optionalColor("Danger color, used for delete buttons, errors and closed signups"),
-  mutedColor: optionalColor("Muted text color, used for subheadings, help texts and the footer"),
+  subduedColor: optionalColor("Subdued text color, used for subheadings, help texts and the footer"),
+  subduedBgColor: optionalColor("Subdued background color, used for the footer and boxes such as the signup box"),
   logo: optionalImage("Header logo", BRANDING_LOGO_MAX_LENGTH),
   favicon: optionalImage("Favicon", BRANDING_FAVICON_MAX_LENGTH),
   // TODO: Dark mode for favicon and logo.

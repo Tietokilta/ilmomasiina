@@ -55,7 +55,7 @@ const EditorToolbar = ({ onSave, onSaveToggleDraft }: Props) => {
               {isDraft ? t("editor.action.publish") : t("editor.action.convertToDraft")}
             </Button>
           )}
-          <Button type="button" disabled={isSubmitting} variant="secondary" formNoValidate onClick={onSave}>
+          <Button type="button" disabled={isSubmitting} variant="primary" formNoValidate onClick={onSave}>
             {isNew ? t("editor.action.saveDraft") : t("editor.action.saveChanges")}
           </Button>
         </ButtonGroup>

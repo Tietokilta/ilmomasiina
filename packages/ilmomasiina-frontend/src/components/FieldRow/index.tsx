@@ -130,7 +130,7 @@ export default function FieldRow<C extends As = "input">({
           <Form.Text className="text-danger">{formattedError}</Form.Text>
         )}
         {extraFeedback}
-        {help && <Form.Text muted>{help}</Form.Text>}
+        {help && <Form.Text>{help}</Form.Text>}
       </Col>
     </Form.Group>
   );

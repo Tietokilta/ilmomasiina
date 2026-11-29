@@ -202,10 +202,16 @@ const SettingsForm = ({ settings }: Props) => {
             defaultVariable="--ilmo-default-danger-color"
           />
           <ColorField
-            name="branding.mutedColor"
-            label={t("adminSettings.branding.mutedColor")}
-            help={t("adminSettings.branding.mutedColor.help")}
-            defaultVariable="--ilmo-default-muted-color"
+            name="branding.subduedColor"
+            label={t("adminSettings.branding.subduedColor")}
+            help={t("adminSettings.branding.subduedColor.help")}
+            defaultVariable="--ilmo-default-subdued-color"
+          />
+          <ColorField
+            name="branding.subduedBgColor"
+            label={t("adminSettings.branding.subduedBgColor")}
+            help={t("adminSettings.branding.subduedBgColor.help")}
+            defaultVariable="--ilmo-default-subdued-bg-color"
           />
 
           <h2>{t("adminSettings.images.title")}</h2>
@@ -242,7 +248,7 @@ const SettingsForm = ({ settings }: Props) => {
             options={languageOptions}
           />
 
-          <Button type="submit" variant="secondary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? <Spinner animation="border" /> : t("adminSettings.branding.submit")}
           </Button>
         </BsForm>

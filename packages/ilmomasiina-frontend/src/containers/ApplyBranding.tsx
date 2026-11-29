@@ -11,13 +11,14 @@ const THEME_COLOR_ATTRIBUTE = "data-ilmo-theme-color";
 /** The icon <link> elements from index.html, removed from the DOM while a custom favicon is active. */
 let defaultIconLinks: HTMLLinkElement[] | null = null;
 const appliedColorVariables: Record<ThemeColorName, string[]> = {
-  primary: [],
-  secondary: [],
-  success: [],
-  info: [],
-  warning: [],
-  danger: [],
-  muted: [],
+  "primary": [],
+  "secondary": [],
+  "success": [],
+  "info": [],
+  "warning": [],
+  "danger": [],
+  "subdued": [],
+  "subdued-bg": [],
 };
 const defaultTitle = document.title;
 
@@ -82,7 +83,8 @@ export default function ApplyBranding() {
     applyThemeColor("info", branding.infoColor);
     applyThemeColor("warning", branding.warningColor);
     applyThemeColor("danger", branding.dangerColor);
-    applyThemeColor("muted", branding.mutedColor);
+    applyThemeColor("subdued", branding.subduedColor);
+    applyThemeColor("subdued-bg", branding.subduedBgColor);
     applyThemeColorMeta(branding.primaryColor);
     applyFavicon(branding.favicon);
     document.title = branding.headerTitle || defaultTitle;

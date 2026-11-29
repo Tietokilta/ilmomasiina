@@ -78,7 +78,7 @@ const Login = () => {
                 />
               )}
             </FieldFormGroup>
-            <Button type="submit" variant="secondary" disabled={submitting}>
+            <Button type="submit" variant="primary" disabled={submitting}>
               {t("login.submit")}
             </Button>
           </BsForm>

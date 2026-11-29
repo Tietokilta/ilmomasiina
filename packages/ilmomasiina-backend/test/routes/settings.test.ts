@@ -32,7 +32,8 @@ export const emptyBrandingSettings: BrandingSettings = {
   infoColor: null,
   warningColor: null,
   dangerColor: null,
-  mutedColor: null,
+  subduedColor: null,
+  subduedBgColor: null,
   logo: null,
   favicon: null,
 };
@@ -49,7 +50,8 @@ const customBranding: BrandingSettings = {
   infoColor: "#0099cc",
   warningColor: "#ffaa00",
   dangerColor: "#cc0000",
-  mutedColor: "#777777",
+  subduedColor: "#777777",
+  subduedBgColor: "#eeeeee",
   logo: testImage,
   favicon: testImage,
 };
@@ -260,7 +262,7 @@ describe("PUT /api/admin/settings", () => {
     expect(await updateBranding({ ...emptyBrandingSettings, dangerColor: "red" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, infoColor: "blue" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, warningColor: "#ff0" })).toBeApiError(400);
-    expect(await updateBranding({ ...emptyBrandingSettings, mutedColor: "gray" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, subduedColor: "gray" })).toBeApiError(400);
   });
 
   test("rejects invalid images", async () => {

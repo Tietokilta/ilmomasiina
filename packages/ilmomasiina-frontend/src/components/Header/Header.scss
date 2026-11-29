@@ -1,9 +1,9 @@
 @use "../../styles/definitions" as *;
 
-// The --ilmo-primary-* variables are defined in styles/_branding.scss and overridden at runtime by ApplyBranding.
+// The theme color variables are defined in styles/_branding.scss and overridden at runtime by ApplyBranding.
 
 .navbar {
-  background: var(--ilmo-primary-color);
+  background: var(--bs-primary);
   margin-bottom: 1.5rem;
   --bs-navbar-brand-margin-end: auto !important;
 }

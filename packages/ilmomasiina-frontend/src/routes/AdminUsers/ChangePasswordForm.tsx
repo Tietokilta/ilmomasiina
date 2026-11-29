@@ -83,7 +83,7 @@ const ChangePasswordForm = () => {
               <FormControl {...input} type="password" required isInvalid={touched && !!error} placeholder="••••••••" />
             )}
           </FieldFormGroup>
-          <Button type="submit" variant="secondary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? <Spinner animation="border" /> : t("adminUsers.changePassword.submit")}
           </Button>
         </BsForm>
