@@ -1,11 +1,12 @@
-import React, { ChangeEvent, ReactNode, useId } from "react";
+import React, { ChangeEvent, ReactNode } from "react";
 
-import { Button, FormControl, FormGroup, FormLabel, FormText } from "react-bootstrap";
+import { Button, FormControl } from "react-bootstrap";
 import { useField } from "react-final-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 
 import { BRANDING_IMAGE_DATA_URL_PATTERN } from "@tietokilta/ilmomasiina-models";
+import FieldRow from "../../components/FieldRow";
 
 const imageDataUrlRegex = new RegExp(BRANDING_IMAGE_DATA_URL_PATTERN);
 
@@ -41,7 +42,6 @@ type Props = {
 export default function ImageField({ name, label, help, accept, maxLength, defaultPreview }: Props) {
   const { input } = useField<string | null>(name);
   const { t } = useTranslation();
-  const id = useId();
 
   const onFileChange = async (evt: ChangeEvent<HTMLInputElement>) => {
     const { target } = evt;
@@ -67,8 +67,7 @@ export default function ImageField({ name, label, help, accept, maxLength, defau
   const preview = input.value || defaultPreview;
 
   return (
-    <FormGroup className="mb-3" controlId={id}>
-      <FormLabel>{label}</FormLabel>
+    <FieldRow name={name} label={label} help={help}>
       <div className="ilmo--branding-image">
         <div className="ilmo--branding-image-preview">
           {preview ? <img src={preview} alt="" /> : <div />}
@@ -87,7 +86,6 @@ export default function ImageField({ name, label, help, accept, maxLength, defau
           )}
         </div>
       </div>
-      <FormText>{help}</FormText>
-    </FormGroup>
+    </FieldRow>
   );
 }

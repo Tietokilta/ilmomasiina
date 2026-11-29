@@ -10,7 +10,7 @@ import { errorDesc } from "@tietokilta/ilmomasiina-client";
 import FieldFormGroup from "../../components/FieldFormGroup";
 import type { TKey } from "../../i18n";
 import { loginToast } from "../../modules/auth";
-import { useBranding } from "../../modules/settings";
+import { useLoginPlaceholderEmail } from "../../modules/settings";
 import useStore from "../../modules/store";
 import paths from "../../paths";
 import useBrandedDocumentTitle from "../../utils/useBrandedDocumentTitle";
@@ -33,8 +33,7 @@ const Login = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  const { loginPlaceholderEmail } = useBranding();
-  const placeholderEmail = loginPlaceholderEmail || `admin@${window.location.hostname}`;
+  const placeholderEmail = useLoginPlaceholderEmail();
 
   useBrandedDocumentTitle(t("login.title"));
 

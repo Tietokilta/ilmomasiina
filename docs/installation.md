@@ -369,6 +369,6 @@ To run tests, you'll likely want another test database so test data doesn't clut
     THIS_IS_A_TEST_DB_AND_CAN_BE_WIPED=1
     ```
     - The latter line is required to avoid accidental loss of data, because the test suite truncates all database
-      tables whenever you run `npm test`. **Make absolutely sure you're not using an important database for testing.**
+      tables whenever you run `pnpm test`. **Make absolutely sure you're not using an important database for testing.**
       You most likely want to move your regular database configs to `.env.development` or `.env.production`, and copy
       the necessary bits over to `.env.test`.

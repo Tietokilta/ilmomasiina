@@ -9,7 +9,7 @@ import { toast } from "react-toastify";
 import { ApiError, errorDesc } from "@tietokilta/ilmomasiina-client";
 import FieldFormGroup from "../../components/FieldFormGroup";
 import type { TKey } from "../../i18n";
-import { useBranding } from "../../modules/settings";
+import { useLoginPlaceholderEmail } from "../../modules/settings";
 import useStore from "../../modules/store";
 
 type FormData = {
@@ -19,7 +19,7 @@ type FormData = {
 const UserForm = () => {
   const { getUsers, createUser } = useStore((state) => state.adminUsers);
   const { t } = useTranslation();
-  const branding = useBranding();
+  const placeholderEmail = useLoginPlaceholderEmail();
 
   const onSubmit = async (data: FormData, form: FormApi<FormData>) => {
     try {
@@ -55,7 +55,7 @@ const UserForm = () => {
                 type="email"
                 required
                 isInvalid={touched && !!error}
-                placeholder={branding.loginPlaceholderEmail}
+                placeholder={placeholderEmail}
               />
             )}
           </FieldFormGroup>

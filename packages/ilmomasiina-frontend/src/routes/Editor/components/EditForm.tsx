@@ -90,9 +90,9 @@ const mutators = {
   // The default remove() mutator deletes the entire field if the array becomes empty.
   // This is written based on final-form-arrays's source code to undo that stupidity.
   // See https://github.com/final-form/final-form-arrays/blob/master/src/remove.js
-  remove: ([name, index], state, tools) => {
-    const returnValue = arrayMutators.remove([name, index], state, tools);
-    tools.changeValue(state, name, (value) => value ?? []);
+  remove: ([name, index]: [string, number], state, tools) => {
+    const returnValue = arrayMutators.remove([name, index], state, tools) as unknown;
+    tools.changeValue(state, name, (value: unknown) => value ?? []);
     return returnValue;
   },
 } satisfies typeof arrayMutators;

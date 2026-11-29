@@ -15,9 +15,7 @@ export type SettingsState = {
   /** Replaces the settings, e.g. after an admin saves changes. */
   setSettings: (settings: FrontendSettings) => void;
   /** Shows the given branding on the page without saving it. */
-  previewBranding: (preview: FrontendBrandingSettings) => void;
-  /** Stops previewing and returns to the saved branding. */
-  endPreview: () => void;
+  previewBranding: (preview: FrontendBrandingSettings | null) => void;
 };
 
 /** Selects the branding to show: the preview if active, otherwise the saved branding. */
@@ -33,7 +31,6 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
   },
   setSettings: (settings) => set({ settings }),
   previewBranding: (preview) => set({ preview }),
-  endPreview: () => set({ preview: null }),
 }));
 
 /** Returns the saved settings. */
@@ -48,6 +45,14 @@ export function useBranding(): FrontendBrandingSettings {
   const value = useSettingsStore(selectShownBranding);
   if (!value) throw new Error("Settings need to be loaded before rendering");
   return value;
+}
+
+/** Default placeholder for login email fields, used when none is configured. */
+export const defaultLoginPlaceholderEmail = () => `admin@${window.location.hostname}`;
+
+/** Returns the placeholder for login email fields. */
+export function useLoginPlaceholderEmail(): string {
+  return useBranding().loginPlaceholderEmail || defaultLoginPlaceholderEmail();
 }
 
 /** Returns the time zone for displaying dates. */

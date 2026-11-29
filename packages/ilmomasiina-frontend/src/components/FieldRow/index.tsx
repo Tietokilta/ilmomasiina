@@ -4,15 +4,7 @@ import identity from "lodash-es/identity";
 import { Col, Form, FormControlProps, Row } from "react-bootstrap";
 import { useField, UseFieldConfig } from "react-final-form";
 
-import { isZodIssue } from "../../utils/convertZodError";
-
-/** Basic unlocalized default formatter for Zod issues. */
-const defaultFormatError = (error: unknown) =>
-  isZodIssue(error)
-    ? // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion
-      String(error.message)
-    : // Errors without a message field are for a nested field and will be shown there.
-      null;
+import useFormErrors from "../../utils/useFormErrors";
 
 type BaseProps = Pick<UseFieldConfig<unknown>, "type"> & {
   /** The name of the field in the data. */
@@ -31,7 +23,7 @@ type BaseProps = Pick<UseFieldConfig<unknown>, "type"> & {
   extraFeedback?: ReactNode;
   /** `true` to adjust the vertical alignment of the left column label for checkboxes/radios. */
   checkAlign?: boolean;
-  /** Formats a field error. */
+  /** Formats a field error. Defaults to `useFormErrors`. */
   formatError?: (error: unknown) => ReactNode;
   /** Passed as `label` to the field component. Intended for checkboxes. */
   checkLabel?: ReactNode;
@@ -82,7 +74,7 @@ export default function FieldRow<C extends As = "input">({
   label = "",
   help,
   required = false,
-  formatError = defaultFormatError,
+  formatError,
   extraFeedback,
   checkAlign,
   checkLabel,
@@ -105,7 +97,8 @@ export default function FieldRow<C extends As = "input">({
     ...config,
   });
   const error = submitError || validationError;
-  const formattedError = invalid && formatError(error);
+  const defaultFormatError = useFormErrors();
+  const formattedError = invalid && (formatError ?? defaultFormatError)(error);
 
   let field: ReactNode;
   if (children) {

@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 
-import { Spinner } from "react-bootstrap";
+import { Alert, Spinner } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -9,18 +9,18 @@ import requireAuth from "../../containers/requireAuth";
 import type { TKey } from "../../i18n";
 import useStore from "../../modules/store";
 import paths from "../../paths";
-import BrandingForm from "./BrandingForm";
+import SettingsForm from "./SettingsForm";
 
 import "./AdminSettings.scss";
 
 const AdminSettings = () => {
-  const { branding, loadError, getBranding, resetState } = useStore((state) => state.adminSettings);
+  const { settings, loadError, getSettings, resetState } = useStore((state) => state.adminSettings);
   const { t } = useTranslation();
 
   useEffect(() => {
-    void getBranding();
+    void getSettings();
     return () => resetState();
-  }, [getBranding, resetState]);
+  }, [getSettings, resetState]);
 
   if (loadError) {
     return (
@@ -35,9 +35,12 @@ const AdminSettings = () => {
     <>
       <Link to={paths.adminEventsList}>&#8592; {t("adminSettings.returnToEvents")}</Link>
       <h1>{t("adminSettings.title")}</h1>
-      <p>{t("adminSettings.branding.info")}</p>
-      {branding ? (
-        <BrandingForm settings={branding.settings} defaults={branding.defaults} />
+      {settings ? (
+        <>
+          {settings.hasEnvVariables && <Alert variant="info">{t("adminSettings.envVariables")}</Alert>}
+          <p>{t("adminSettings.branding.info")}</p>
+          <SettingsForm settings={settings} />
+        </>
       ) : (
         <Spinner animation="border" />
       )}

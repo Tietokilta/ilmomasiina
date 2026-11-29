@@ -5,7 +5,6 @@ import { UseFieldConfig } from "react-final-form";
 import { useTranslation } from "react-i18next";
 
 import FieldRow from "../../../components/FieldRow";
-import useEditorErrors from "./errors";
 import { useFieldValue } from "./hooks";
 import LanguageSelect from "./LanguageSelect";
 import Quotas from "./Quotas";
@@ -17,7 +16,6 @@ const numberConfig: UseFieldConfig<number | null> = {
 const QuotasTab = () => {
   const useOpenQuota = useFieldValue<boolean>("useOpenQuota");
   const { t } = useTranslation();
-  const formatError = useEditorErrors();
   return (
     <div>
       <LanguageSelect />
@@ -30,7 +28,6 @@ const QuotasTab = () => {
         checkAlign
         checkLabel={t("editor.quotas.openQuota.check")}
         help={t("editor.quotas.openQuota.info")}
-        formatError={formatError}
       />
       {useOpenQuota && (
         <FieldRow
@@ -41,7 +38,6 @@ const QuotasTab = () => {
           min="0"
           placeholder="0" // if this is left empty, it's set to null and disabled
           required
-          formatError={formatError}
         />
       )}
     </div>

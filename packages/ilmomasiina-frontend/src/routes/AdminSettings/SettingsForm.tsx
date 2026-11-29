@@ -1,0 +1,248 @@
+import React, { useEffect, useMemo } from "react";
+
+import { Button, Form as BsForm, Spinner } from "react-bootstrap";
+import { Form, useFormState } from "react-final-form";
+import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
+
+import { ApiError, errorDesc } from "@tietokilta/ilmomasiina-client";
+import {
+  AdminSettings,
+  BRANDING_FAVICON_MAX_LENGTH,
+  BRANDING_LOGO_MAX_LENGTH,
+  BrandingSettings,
+  SettingsUpdateBody,
+} from "@tietokilta/ilmomasiina-models";
+import defaultLogo from "../../assets/logo.svg";
+import FieldRow from "../../components/FieldRow";
+import SelectBox, { SelectOptions } from "../../components/SelectBox";
+import { knownLanguages, TKey } from "../../i18n";
+import { defaultLoginPlaceholderEmail, useSettingsStore } from "../../modules/settings";
+import useStore from "../../modules/store";
+import convertZodError from "../../utils/convertZodError";
+import useEvent from "../../utils/useEvent";
+import ColorField from "./ColorField";
+import ImageField, { formatMaxSize } from "./ImageField";
+import { brandingSchema, settingsSchema } from "./schema";
+
+const supportedTimezones = Intl.supportedValuesOf("timeZone");
+
+function validate(values: SettingsUpdateBody) {
+  const result = settingsSchema.safeParse(values);
+  return result.success ? undefined : convertZodError(result.error);
+}
+
+type TextFieldProps = {
+  name: `branding.${keyof BrandingSettings}`;
+  label: string;
+  placeholder?: string;
+  maxLength?: number;
+  help?: string;
+  type?: "text" | "url";
+};
+
+const TextField = ({ maxLength = 200, type = "text", ...props }: TextFieldProps) => (
+  <FieldRow {...props} maxLength={maxLength} type={type} />
+);
+
+/** Previews the current form values on the page, falling back to the saved values for invalid fields. */
+const PreviewBranding = ({ saved }: { saved: BrandingSettings }) => {
+  const previewBranding = useSettingsStore((state) => state.previewBranding);
+  const { values } = useFormState<SettingsUpdateBody>({ subscription: { values: true } });
+
+  useEffect(() => {
+    // Revert invalid values to the saved branding.
+    const preview = { ...values.branding };
+    const errors = brandingSchema.safeParse(values.branding).error?.issues ?? [];
+    for (const issue of errors) {
+      const key = issue.path[0] as keyof BrandingSettings;
+      preview[key] = saved[key]!;
+    }
+    previewBranding(preview);
+  }, [values.branding, saved, previewBranding]);
+  // Stop previewing when leaving the page, reverting to the saved branding.
+  useEffect(() => previewBranding(null), [previewBranding]);
+
+  return null;
+};
+
+type Props = {
+  /** Stored settings, used as initial values. */
+  settings: AdminSettings;
+};
+
+const SettingsForm = ({ settings }: Props) => {
+  const updateSettings = useStore((state) => state.adminSettings.updateSettings);
+  const setSettings = useSettingsStore((state) => state.setSettings);
+  const { t } = useTranslation();
+
+  // The saved time zone may be an alias or otherwise missing from the browser's list (e.g. "UTC").
+  const timezoneOptions = useMemo<SelectOptions>(
+    () => Array.from(new Set([settings.timezone, ...supportedTimezones])).map((timezone) => [timezone, timezone]),
+    [settings.timezone],
+  );
+
+  const languageOptions = useMemo<SelectOptions>(
+    () => knownLanguages.map((language) => [language, t("languageName", { lng: language })]),
+    [t],
+  );
+
+  const onSubmit = useEvent(async (data: SettingsUpdateBody) => {
+    try {
+      const saved = await updateSettings(data);
+      setSettings(saved);
+      toast.success(t("adminSettings.branding.success"), { autoClose: 2000 });
+    } catch (err) {
+      toast.error(t(errorDesc<TKey>(err as ApiError, "adminSettings.branding.errors")), { autoClose: 5000 });
+    }
+  });
+
+  return (
+    <Form<SettingsUpdateBody> initialValues={settings} onSubmit={onSubmit} validate={validate}>
+      {({ submitting, handleSubmit }) => (
+        // Validation is done by Zod. Native validation would reject paths in url fields.
+        <BsForm noValidate className="ilmo--form ilmo--theme-safe" onSubmit={handleSubmit}>
+          {/* Preview edits live on the page. The form itself opts out of theme colors (see _branding.scss),
+              so it stays usable even if the previewed colors are unreadable. */}
+          <PreviewBranding saved={settings.branding} />
+          <h2>{t("adminSettings.texts.title")}</h2>
+          <TextField name="branding.headerTitle" label={t("adminSettings.branding.headerTitle")} maxLength={100} />
+          <TextField
+            name="branding.headerTitleShort"
+            label={t("adminSettings.branding.headerTitleShort")}
+            help={t("adminSettings.branding.headerTitleShort.help")}
+            maxLength={100}
+          />
+          <TextField
+            name="branding.footerGdprText"
+            label={t("adminSettings.branding.footerGdprText")}
+            placeholder={t("adminSettings.branding.link.notShown")}
+          />
+          <TextField
+            name="branding.footerGdprLink"
+            label={t("adminSettings.branding.footerGdprLink")}
+            placeholder={t("adminSettings.branding.link.notShown")}
+            maxLength={500}
+            type="url"
+          />
+          <TextField
+            name="branding.footerHomeText"
+            label={t("adminSettings.branding.footerHomeText")}
+            placeholder={t("adminSettings.branding.link.notShown")}
+          />
+          <TextField
+            name="branding.footerHomeLink"
+            label={t("adminSettings.branding.footerHomeLink")}
+            placeholder={t("adminSettings.branding.link.notShown")}
+            maxLength={500}
+            type="url"
+          />
+          <TextField
+            name="branding.icalCalendarName"
+            label={t("adminSettings.branding.icalCalendarName")}
+            maxLength={100}
+          />
+          <TextField
+            name="branding.loginPlaceholderEmail"
+            label={t("adminSettings.branding.loginPlaceholderEmail")}
+            placeholder={defaultLoginPlaceholderEmail()}
+            maxLength={200}
+          />
+          <h2>{t("adminSettings.mailFooter.title")}</h2>
+          <TextField
+            name="branding.mailFooterText"
+            label={t("adminSettings.branding.mailFooterText")}
+            placeholder={t("adminSettings.branding.link.notShown")}
+            maxLength={500}
+          />
+          <TextField
+            name="branding.mailFooterLink"
+            label={t("adminSettings.branding.mailFooterLink")}
+            help={t("adminSettings.branding.mailFooterLink.help")}
+            placeholder={t("adminSettings.branding.link.notShown")}
+            maxLength={500}
+            type="url"
+          />
+
+          <h2>{t("adminSettings.colors.title")}</h2>
+          <ColorField
+            name="branding.brandColor"
+            label={t("adminSettings.branding.brandColor")}
+            help={t("adminSettings.branding.brandColor.help")}
+            defaultVariable="--ilmo-default-brand-color"
+          />
+          <ColorField
+            name="branding.secondaryColor"
+            label={t("adminSettings.branding.secondaryColor")}
+            help={t("adminSettings.branding.secondaryColor.help")}
+            defaultVariable="--ilmo-default-secondary-color"
+          />
+          <ColorField
+            name="branding.successColor"
+            label={t("adminSettings.branding.successColor")}
+            help={t("adminSettings.branding.successColor.help")}
+            defaultVariable="--ilmo-default-success-color"
+          />
+          <ColorField
+            name="branding.warningColor"
+            label={t("adminSettings.branding.warningColor")}
+            help={t("adminSettings.branding.warningColor.help")}
+            defaultVariable="--ilmo-default-warning-color"
+          />
+          <ColorField
+            name="branding.dangerColor"
+            label={t("adminSettings.branding.dangerColor")}
+            help={t("adminSettings.branding.dangerColor.help")}
+            defaultVariable="--ilmo-default-danger-color"
+          />
+          <ColorField
+            name="branding.mutedColor"
+            label={t("adminSettings.branding.mutedColor")}
+            help={t("adminSettings.branding.mutedColor.help")}
+            defaultVariable="--ilmo-default-muted-color"
+          />
+
+          <h2>{t("adminSettings.images.title")}</h2>
+          <ImageField
+            name="branding.logo"
+            label={t("adminSettings.branding.logo")}
+            help={t("adminSettings.branding.logo.help", { maxSize: formatMaxSize(BRANDING_LOGO_MAX_LENGTH) })}
+            accept="image/png,image/jpeg,image/svg+xml,image/gif,image/webp"
+            maxLength={BRANDING_LOGO_MAX_LENGTH}
+            defaultPreview={defaultLogo}
+          />
+          <ImageField
+            name="branding.favicon"
+            label={t("adminSettings.branding.favicon")}
+            help={t("adminSettings.branding.favicon.help", { maxSize: formatMaxSize(BRANDING_FAVICON_MAX_LENGTH) })}
+            accept="image/x-icon,image/vnd.microsoft.icon,image/png,image/svg+xml,.ico"
+            maxLength={BRANDING_FAVICON_MAX_LENGTH}
+            defaultPreview={`${PATH_PREFIX}/favicon-32x32.png`}
+          />
+
+          <h2>{t("adminSettings.regional.title")}</h2>
+          <FieldRow
+            name="timezone"
+            label={t("adminSettings.regional.timezone")}
+            help={t("adminSettings.regional.timezone.help")}
+            as={SelectBox}
+            options={timezoneOptions}
+          />
+          <FieldRow
+            name="defaultLanguage"
+            label={t("adminSettings.regional.defaultLanguage")}
+            help={t("adminSettings.regional.defaultLanguage.help")}
+            as={SelectBox}
+            options={languageOptions}
+          />
+
+          <Button type="submit" variant="secondary" disabled={submitting}>
+            {submitting ? <Spinner animation="border" /> : t("adminSettings.branding.submit")}
+          </Button>
+        </BsForm>
+      )}
+    </Form>
+  );
+};
+
+export default SettingsForm;

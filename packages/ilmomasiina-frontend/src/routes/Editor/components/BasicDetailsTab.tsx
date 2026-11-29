@@ -7,16 +7,15 @@ import Combobox from "react-widgets/Combobox";
 
 import { PaymentMode } from "@tietokilta/ilmomasiina-models";
 import FieldRow from "../../../components/FieldRow";
+import SelectBox from "../../../components/SelectBox";
 import { EditorEventType } from "../../../modules/editor/types";
 import { useFrontendNames } from "../../../modules/settings";
 import useStore from "../../../modules/store";
 import DateTimePicker from "./DateTimePicker";
-import useEditorErrors from "./errors";
 import { useFieldTouched, useFieldValue } from "./hooks";
 import LanguageSelect from "./LanguageSelect";
 import LanguageVersions from "./LanguageVersions";
 import LocalizedFieldRow from "./LocalizedFieldRow";
-import SelectBox from "./SelectBox";
 import SlugField from "./SlugField";
 import Textarea from "./Textarea";
 
@@ -81,7 +80,6 @@ const SlugAvailability = () => {
 const BasicDetailsTab = () => {
   const { allCategories, loadCategories } = useStore((state) => state.editor);
   const { t } = useTranslation();
-  const formatError = useEditorErrors();
   const frontendNames = useFrontendNames();
 
   const eventType = useFieldValue<EditorEventType>("eventType");
@@ -100,14 +98,7 @@ const BasicDetailsTab = () => {
       <FieldRow name="languages" label={t("editor.basic.languages")} help={t("editor.basic.languages.info")} checkAlign>
         <LanguageVersions />
       </FieldRow>
-      <LocalizedFieldRow
-        name="title"
-        defaultAsPlaceholder
-        label={t("editor.basic.name")}
-        required
-        maxLength={255}
-        formatError={formatError}
-      />
+      <LocalizedFieldRow name="title" defaultAsPlaceholder label={t("editor.basic.name")} required maxLength={255} />
       <GenerateSlug />
       <FieldRow
         name="slug"
@@ -116,7 +107,6 @@ const BasicDetailsTab = () => {
         maxLength={255}
         extraFeedback={<SlugAvailability />}
         as={SlugField}
-        formatError={formatError}
       />
       <FieldRow
         name="listed"
@@ -126,7 +116,6 @@ const BasicDetailsTab = () => {
         checkAlign
         checkLabel={t("editor.basic.listed.check")}
         help={t("editor.basic.listed.info")}
-        formatError={formatError}
       />
       <FieldRow
         name="eventType"
@@ -137,7 +126,6 @@ const BasicDetailsTab = () => {
           [EditorEventType.EVENT_WITH_SIGNUP, t("editor.basic.type.eventWithSignup")],
           [EditorEventType.ONLY_SIGNUP, t("editor.basic.type.onlySignup")],
         ]}
-        formatError={formatError}
       />
       {eventType !== EditorEventType.ONLY_SIGNUP && (
         <FieldRow
@@ -148,7 +136,6 @@ const BasicDetailsTab = () => {
           selectsStart
           endDate={endDate}
           required
-          formatError={formatError}
         />
       )}
       {eventType !== EditorEventType.ONLY_SIGNUP && (
@@ -160,7 +147,6 @@ const BasicDetailsTab = () => {
           selectsEnd
           startDate={date}
           help={t("editor.basic.endDate.info")}
-          formatError={formatError}
         />
       )}
       {eventType !== EditorEventType.ONLY_EVENT && (
@@ -172,7 +158,6 @@ const BasicDetailsTab = () => {
           endDate={registrationEndDate}
           label={t("editor.basic.registrationStartDate")}
           required
-          formatError={formatError}
         />
       )}
       {eventType !== EditorEventType.ONLY_EVENT && (
@@ -184,7 +169,6 @@ const BasicDetailsTab = () => {
           startDate={registrationStartDate}
           label={t("editor.basic.registrationEndDate")}
           required
-          formatError={formatError}
         />
       )}
       {eventType !== EditorEventType.ONLY_EVENT && (
@@ -196,7 +180,6 @@ const BasicDetailsTab = () => {
           checkAlign
           checkLabel={t("editor.basic.signupsPublic.check")}
           help={t("editor.basic.signupsPublic.info")}
-          formatError={formatError}
         />
       )}
       {eventType !== EditorEventType.ONLY_EVENT && (
@@ -209,7 +192,6 @@ const BasicDetailsTab = () => {
             [PaymentMode.MANUAL, t("editor.basic.payments.manual")],
             [PaymentMode.ONLINE, t("editor.basic.payments.online")],
           ]}
-          formatError={formatError}
         />
       )}
       {frontendNames.length > 1 && (
@@ -219,7 +201,6 @@ const BasicDetailsTab = () => {
           help={t("editor.basic.preferredFrontend.info")}
           as={SelectBox}
           options={frontendNames.map((name) => [name, name] as [string, string])}
-          formatError={formatError}
         />
       )}
       <FieldRow
@@ -229,36 +210,16 @@ const BasicDetailsTab = () => {
         data={allCategories || []}
         busy={allCategories === null}
         inputProps={{ maxLength: 255 }}
-        formatError={formatError}
       />
-      <LocalizedFieldRow
-        name="webpageUrl"
-        defaultAsPlaceholder
-        label={t("editor.basic.homePage")}
-        maxLength={255}
-        formatError={formatError}
-      />
-      <LocalizedFieldRow
-        name="facebookUrl"
-        defaultAsPlaceholder
-        label={t("editor.basic.facebook")}
-        maxLength={255}
-        formatError={formatError}
-      />
-      <LocalizedFieldRow
-        name="location"
-        defaultAsPlaceholder
-        label={t("editor.basic.location")}
-        maxLength={255}
-        formatError={formatError}
-      />
+      <LocalizedFieldRow name="webpageUrl" defaultAsPlaceholder label={t("editor.basic.homePage")} maxLength={255} />
+      <LocalizedFieldRow name="facebookUrl" defaultAsPlaceholder label={t("editor.basic.facebook")} maxLength={255} />
+      <LocalizedFieldRow name="location" defaultAsPlaceholder label={t("editor.basic.location")} maxLength={255} />
       <LocalizedFieldRow
         name="price"
         defaultAsPlaceholder
         label={t("editor.basic.price")}
         maxLength={255}
         help={t("editor.basic.price.info")}
-        formatError={formatError}
       />
       <LocalizedFieldRow
         name="description"
@@ -267,7 +228,6 @@ const BasicDetailsTab = () => {
         help={t("editor.basic.description.info")}
         as={Textarea}
         rows={8}
-        formatError={formatError}
       />
     </div>
   );

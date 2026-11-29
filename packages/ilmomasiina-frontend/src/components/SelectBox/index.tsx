@@ -2,7 +2,7 @@ import React from "react";
 
 import { Form, FormSelectProps } from "react-bootstrap";
 
-type SelectOptions = [string, string][];
+export type SelectOptions = [string, string][];
 
 type Props = FormSelectProps & {
   options: SelectOptions;
