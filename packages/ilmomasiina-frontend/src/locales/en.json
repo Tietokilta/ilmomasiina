@@ -204,7 +204,7 @@
     "editor.basic.price": "Price",
     "editor.basic.price.info": "This is a text field used only for user convenience. Prices paid via Ilmomasiina are set on the Quotas tab.",
     "editor.basic.description": "Description",
-    "editor.basic.description.info": "Markdown can be used in the description.",
+    "editor.basic.description.info": "Markdown can be used in the description. GitHub-style callouts such as [!NOTE] are also supported.",
     "editor.basic.registrationStartDate": "Signup opens",
     "editor.basic.registrationEndDate": "Signup closes",
     "editor.basic.signupsPublic": "Signup publicity",
