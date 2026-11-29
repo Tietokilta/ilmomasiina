@@ -46,6 +46,8 @@ if (import.meta.hot) {
         i18n.addResourceBundle(lang, ns, newResources[lang][ns], true, true);
       }
     }
+    // react-i18next doesn't re-render on resource changes by default, so emit a language change.
+    void i18n.changeLanguage(i18n.language);
   });
 }
 
