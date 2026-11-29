@@ -18,7 +18,7 @@ export function isHexColor(value: string): boolean {
 export type ThemeColorVariables = Record<string, string>;
 
 /** Theme colors that can be customized at runtime. */
-export type ThemeColorName = "brand" | "secondary" | "success" | "warning" | "danger" | "muted";
+export type ThemeColorName = "brand" | "secondary" | "success" | "info" | "warning" | "danger" | "muted";
 
 const WHITE = "#ffffff";
 const BLACK = "#000000";
@@ -57,7 +57,7 @@ function bootstrapVariables(name: ThemeColorName, hex: string, rgb: string): The
     // Only used through --ilmo-muted-color.
     return {};
   }
-  // Used by utilities like .text-success and by .alert-success (and the same for warning and danger).
+  // Used by utilities like .text-success and by .alert-success (and the same for info, warning and danger).
   return {
     [`--bs-${name}`]: hex,
     [`--bs-${name}-rgb`]: rgb,

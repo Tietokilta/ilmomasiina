@@ -52,6 +52,7 @@ export const backendBrandingTexts = Type.Object({
 const optionalColor = (description: string) =>
   Nullable(Type.String({ pattern: hexColorPattern }), {
     description: `${description} as a hex code, e.g. #0a0d10. null to use the built-in default.`,
+    default: null,
   });
 
 const optionalImage = (description: string, maxLength: number) =>
@@ -60,7 +61,10 @@ const optionalImage = (description: string, maxLength: number) =>
       pattern: BRANDING_IMAGE_DATA_URL_PATTERN,
       maxLength,
     }),
-    { description: `${description} as a base64 image data URL. null to use the built-in default.` },
+    {
+      description: `${description} as a base64 image data URL. null to use the built-in default.`,
+      default: null,
+    },
   );
 
 /** Color and image settings. `null` means the built-in default compiled into the frontend. */
@@ -68,6 +72,7 @@ export const brandingThemeSettings = Type.Object({
   brandColor: optionalColor("Brand (primary) color, used for the header, links and primary buttons"),
   secondaryColor: optionalColor("Secondary color, used for secondary buttons"),
   successColor: optionalColor("Success color, used for open signups and success messages"),
+  infoColor: optionalColor("Info color, used for informational messages"),
   warningColor: optionalColor("Warning color, used for warning buttons and messages"),
   dangerColor: optionalColor("Danger color, used for delete buttons, errors and closed signups"),
   mutedColor: optionalColor("Muted text color, used for subheadings, help texts and the footer"),

@@ -14,6 +14,7 @@ const appliedColorVariables: Record<ThemeColorName, string[]> = {
   brand: [],
   secondary: [],
   success: [],
+  info: [],
   warning: [],
   danger: [],
   muted: [],
@@ -78,6 +79,7 @@ export default function ApplyBranding() {
     applyThemeColor("brand", branding.brandColor);
     applyThemeColor("secondary", branding.secondaryColor);
     applyThemeColor("success", branding.successColor);
+    applyThemeColor("info", branding.infoColor);
     applyThemeColor("warning", branding.warningColor);
     applyThemeColor("danger", branding.dangerColor);
     applyThemeColor("muted", branding.mutedColor);

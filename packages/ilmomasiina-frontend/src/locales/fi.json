@@ -112,6 +112,8 @@
     "adminSettings.branding.secondaryColor.help": "Käytetään toissijaisissa napeissa.",
     "adminSettings.branding.successColor": "Onnistumisväri",
     "adminSettings.branding.successColor.help": "Käytetään avoimissa ilmoittautumisissa ja onnistumisviesteissä.",
+    "adminSettings.branding.infoColor": "Tiedoteväri",
+    "adminSettings.branding.infoColor.help": "Käytetään tietolaatikoissa.",
     "adminSettings.branding.warningColor": "Huomioväri",
     "adminSettings.branding.warningColor.help": "Käytetään huomionapeissa ja -viesteissä.",
     "adminSettings.branding.color.reset": "Käytä oletusta",

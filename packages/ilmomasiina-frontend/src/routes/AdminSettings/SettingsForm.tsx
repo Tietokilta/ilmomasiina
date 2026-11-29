@@ -184,6 +184,12 @@ const SettingsForm = ({ settings }: Props) => {
             defaultVariable="--ilmo-default-success-color"
           />
           <ColorField
+            name="branding.infoColor"
+            label={t("adminSettings.branding.infoColor")}
+            help={t("adminSettings.branding.infoColor.help")}
+            defaultVariable="--ilmo-default-info-color"
+          />
+          <ColorField
             name="branding.warningColor"
             label={t("adminSettings.branding.warningColor")}
             help={t("adminSettings.branding.warningColor.help")}

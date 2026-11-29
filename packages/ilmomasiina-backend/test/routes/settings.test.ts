@@ -29,6 +29,7 @@ export const emptyBrandingSettings: BrandingSettings = {
   brandColor: null,
   secondaryColor: null,
   successColor: null,
+  infoColor: null,
   warningColor: null,
   dangerColor: null,
   mutedColor: null,
@@ -45,6 +46,7 @@ const customBranding: BrandingSettings = {
   brandColor: "#123abc",
   secondaryColor: "#abc123",
   successColor: "#00aa00",
+  infoColor: "#0099cc",
   warningColor: "#ffaa00",
   dangerColor: "#cc0000",
   mutedColor: "#777777",
@@ -154,6 +156,14 @@ describe("GET /api/settings", () => {
     const [data] = await fetchAdminSettings();
     expect(data).toEqual({ ...defaultSettings, branding: emptyBrandingSettings });
   });
+
+  test("fills in colors and images missing from stored settings", async () => {
+    // Simulate settings saved by a version before the colors and images were added.
+    const { brandColor, infoColor, logo, ...oldBranding } = customBranding;
+    await Setting.upsert({ key: "settings", value: { branding: oldBranding, ...defaultGeneral } });
+    const [data] = await fetchAdminSettings();
+    expect(data.branding).toEqual({ ...customBranding, brandColor: null, infoColor: null, logo: null });
+  });
 });
 
 describe("GET /api/admin/settings", () => {
@@ -248,6 +258,7 @@ describe("PUT /api/admin/settings", () => {
     expect(await updateBranding({ ...emptyBrandingSettings, secondaryColor: "#12345g" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, successColor: "green" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, dangerColor: "red" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, infoColor: "blue" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, warningColor: "#ff0" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, mutedColor: "gray" })).toBeApiError(400);
   });

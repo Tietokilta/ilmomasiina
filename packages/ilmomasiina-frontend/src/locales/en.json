@@ -112,6 +112,8 @@
     "adminSettings.branding.secondaryColor.help": "Used for secondary buttons.",
     "adminSettings.branding.successColor": "Success color",
     "adminSettings.branding.successColor.help": "Used for open signups and success messages.",
+    "adminSettings.branding.infoColor": "Info color",
+    "adminSettings.branding.infoColor.help": "Used for informational messages.",
     "adminSettings.branding.warningColor": "Warning color",
     "adminSettings.branding.warningColor.help": "Used for warning buttons and messages.",
     "adminSettings.branding.color.reset": "Use default",

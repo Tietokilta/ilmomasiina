@@ -2,9 +2,9 @@
 
 // Runtime theme color support.
 //
-// Theme colors (brand, secondary, success, warning, danger and muted text) flow through --ilmo-<name>-* CSS variables. The defaults
-// are computed here from the compiled Sass variables, and ApplyBranding overrides the variables on <html>
-// when an admin has configured custom colors. Everything else uses the variables unconditionally.
+// Theme colors flow through --ilmo-<name>-* CSS variables. The defaults are computed here from the
+// compiled Sass variables, and ApplyBranding overrides the variables on <html> when an admin has
+// configured custom colors. Everything else uses the variables unconditionally.
 
 // Declares the variables for one theme color. `$lighter-hover` makes hover states lighter instead of darker.
 @mixin ilmo-theme-color-variables($name, $color, $lighter-hover) {
@@ -23,6 +23,7 @@
   @include ilmo-theme-color-variables(brand, $primary, $lighter-primary-hover);
   @include ilmo-theme-color-variables(secondary, $secondary, $lighter-secondary-hover);
   @include ilmo-theme-color-variables(success, $success, false);
+  @include ilmo-theme-color-variables(info, $info, false);
   @include ilmo-theme-color-variables(warning, $warning, false);
   @include ilmo-theme-color-variables(danger, $danger, false);
   @include ilmo-theme-color-variables(muted, $text-muted, false);
@@ -35,6 +36,7 @@
   --ilmo-default-brand-color: #{$primary};
   --ilmo-default-secondary-color: #{$secondary};
   --ilmo-default-success-color: #{$success};
+  --ilmo-default-info-color: #{$info};
   --ilmo-default-warning-color: #{$warning};
   --ilmo-default-danger-color: #{$danger};
   --ilmo-default-muted-color: #{$text-muted};
@@ -114,6 +116,12 @@
 }
 .btn-outline-success {
   @include ilmo-button-outline-variant(success);
+}
+.btn-info {
+  @include ilmo-button-variant(info);
+}
+.btn-outline-info {
+  @include ilmo-button-outline-variant(info);
 }
 .btn-warning {
   @include ilmo-button-variant(warning);

@@ -91,6 +91,7 @@ const defaultSettings: SettingsUpdateBody = {
     brandColor: null,
     secondaryColor: null,
     successColor: null,
+    infoColor: null,
     warningColor: null,
     dangerColor: null,
     mutedColor: null,
