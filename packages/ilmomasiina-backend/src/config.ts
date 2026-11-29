@@ -88,7 +88,7 @@ const defaultSettings: SettingsUpdateBody = {
     mailFooterText: envString("BRANDING_MAIL_FOOTER_TEXT", "Ilmomasiina"),
     mailFooterLink: envString("BRANDING_MAIL_FOOTER_LINK", baseUrl),
     icalCalendarName: envString("BRANDING_ICAL_CALENDAR_NAME", "Ilmomasiina"),
-    brandColor: null,
+    primaryColor: null,
     secondaryColor: null,
     successColor: null,
     infoColor: null,

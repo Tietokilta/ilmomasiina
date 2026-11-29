@@ -1,9 +1,9 @@
 @use "../../styles/definitions" as *;
 
-// The --ilmo-brand-* variables are defined in styles/_branding.scss and overridden at runtime by ApplyBranding.
+// The --ilmo-primary-* variables are defined in styles/_branding.scss and overridden at runtime by ApplyBranding.
 
 .navbar {
-  background: var(--ilmo-brand-color);
+  background: var(--ilmo-primary-color);
   margin-bottom: 1.5rem;
   --bs-navbar-brand-margin-end: auto !important;
 }
@@ -11,7 +11,7 @@
 .navbar-brand {
   display: flex !important;
   align-items: center;
-  color: var(--ilmo-brand-contrast) !important;
+  color: var(--ilmo-primary-contrast) !important;
   text-transform: uppercase;
   font-weight: 600;
   letter-spacing: 1px;
@@ -21,6 +21,6 @@
   width: 36px;
   height: 36px;
   margin-right: 1rem;
-  display: if($header-logo, block, none);
+  display: block;
   object-fit: contain;
 }

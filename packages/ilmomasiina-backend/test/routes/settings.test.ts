@@ -26,7 +26,7 @@ export const emptyBrandingSettings: BrandingSettings = {
   icalCalendarName: "Test Guild Events",
   mailFooterText: "Test Guild ry",
   mailFooterLink: "https://example.com/",
-  brandColor: null,
+  primaryColor: null,
   secondaryColor: null,
   successColor: null,
   infoColor: null,
@@ -43,7 +43,7 @@ const testImage =
 
 const customBranding: BrandingSettings = {
   ...emptyBrandingSettings,
-  brandColor: "#123abc",
+  primaryColor: "#123abc",
   secondaryColor: "#abc123",
   successColor: "#00aa00",
   infoColor: "#0099cc",
@@ -159,10 +159,10 @@ describe("GET /api/settings", () => {
 
   test("fills in colors and images missing from stored settings", async () => {
     // Simulate settings saved by a version before the colors and images were added.
-    const { brandColor, infoColor, logo, ...oldBranding } = customBranding;
+    const { primaryColor, infoColor, logo, ...oldBranding } = customBranding;
     await Setting.upsert({ key: "settings", value: { branding: oldBranding, ...defaultGeneral } });
     const [data] = await fetchAdminSettings();
-    expect(data.branding).toEqual({ ...customBranding, brandColor: null, infoColor: null, logo: null });
+    expect(data.branding).toEqual({ ...customBranding, primaryColor: null, infoColor: null, logo: null });
   });
 });
 
@@ -253,8 +253,8 @@ describe("PUT /api/admin/settings", () => {
   });
 
   test("rejects invalid colors", async () => {
-    expect(await updateBranding({ ...emptyBrandingSettings, brandColor: "red" })).toBeApiError(400);
-    expect(await updateBranding({ ...emptyBrandingSettings, brandColor: "#fff" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, primaryColor: "red" })).toBeApiError(400);
+    expect(await updateBranding({ ...emptyBrandingSettings, primaryColor: "#fff" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, secondaryColor: "#12345g" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, successColor: "green" })).toBeApiError(400);
     expect(await updateBranding({ ...emptyBrandingSettings, dangerColor: "red" })).toBeApiError(400);
@@ -287,7 +287,7 @@ describe("PUT /api/admin/settings", () => {
   test("creates an audit log entry listing changed fields", async () => {
     await updateBranding(emptyBrandingSettings);
     await updateSettings({
-      branding: { ...emptyBrandingSettings, headerTitle: "Changed", brandColor: "#000000" },
+      branding: { ...emptyBrandingSettings, headerTitle: "Changed", primaryColor: "#000000" },
       timezone: "Asia/Tokyo",
       defaultLanguage: config.defaultSettings.defaultLanguage === "fi" ? "en" : "fi",
     });
@@ -296,7 +296,7 @@ describe("PUT /api/admin/settings", () => {
     expect(logs).toHaveLength(2);
     expect(logs[1].user).toBe(adminUser.email);
     expect(JSON.parse(logs[1].extra)).toEqual({
-      changed: ["headerTitle", "brandColor", "timezone", "defaultLanguage"],
+      changed: ["headerTitle", "primaryColor", "timezone", "defaultLanguage"],
     });
   });
 });

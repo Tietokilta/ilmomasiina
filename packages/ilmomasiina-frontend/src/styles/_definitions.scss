@@ -1,28 +1,15 @@
-@use "sass:color";
+// Default theme colors. Defined before the imports below for use in Ilmomasiina's SCSS, and passed to
+// Bootstrap in app.scss. Admins can override these at runtime, see _branding.scss.
 
-// Override theme colors for Bootstrap.
-// These are defined before the imports below for use in Ilmomasiina's SCSS.
-
-// For Bootstrap components, the overrides are made in ilmomasiina-frontend/src/styles/app.scss.
-// If you want to override more colors, you'll also need to add them to the @use there.
-
-$primary: #0a0d10 !default;
-$secondary: #0a0d10 !default;
-$red: #d74949 !default; // further assigned to $danger by Bootstrap
-$green: #319236 !default; // further assigned to $success by Bootstrap
-$text-muted: #888 !default; // uses $secondary by default, but Tietokilta has a dark $secondary
-
-// Default button hover color logic doesn't work with Tietokilta's black $primary.
-// You can disable this if you use something light.
-$lighter-primary-hover: true !default;
-$lighter-secondary-hover: true !default;
+$primary: #0a0d10;
+$secondary: #0a0d10;
+$red: #d74949; // further assigned to $danger by Bootstrap
+$green: #319236; // further assigned to $success by Bootstrap
+$text-muted: #888; // uses $secondary by default, but our default $secondary is dark
 
 // Additional colors, only used by Ilmomasiina's SCSS.
 
-$secondary-background: #f1f1f1 !default;
-
-// If you don't want a header logo, set this to false.
-$header-logo: true !default;
+$secondary-background: #f1f1f1;
 
 // Import Bootstrap core mixins/variables/functions for use in Ilmomasiina's SCSS.
 

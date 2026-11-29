@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { selectShownBranding, useSettingsStore } from "../modules/settings";
-import { computeThemeColorVariables, ThemeColorName } from "../utils/brandColor";
+import { computeThemeColorVariables, ThemeColorName } from "../utils/themeColor";
 
 /** Attribute marking the <link> element for a custom favicon. */
 const FAVICON_ATTRIBUTE = "data-ilmo-favicon";
@@ -11,7 +11,7 @@ const THEME_COLOR_ATTRIBUTE = "data-ilmo-theme-color";
 /** The icon <link> elements from index.html, removed from the DOM while a custom favicon is active. */
 let defaultIconLinks: HTMLLinkElement[] | null = null;
 const appliedColorVariables: Record<ThemeColorName, string[]> = {
-  brand: [],
+  primary: [],
   secondary: [],
   success: [],
   info: [],
@@ -27,22 +27,22 @@ const defaultTitle = document.title;
 function applyThemeColor(name: ThemeColorName, color: string | null) {
   const root = document.documentElement;
   const variables = color ? computeThemeColorVariables(name, color) : null;
-  appliedColorVariables[name].forEach((variable) => root.style.removeProperty(variable));
+  for (const variable of appliedColorVariables[name]) root.style.removeProperty(variable);
   appliedColorVariables[name] = [];
   if (variables) {
-    Object.entries(variables).forEach(([variable, value]) => root.style.setProperty(variable, value));
+    for (const [variable, value] of Object.entries(variables)) root.style.setProperty(variable, value);
     appliedColorVariables[name] = Object.keys(variables);
   }
 }
 
-/** Sets the browser UI color (e.g. mobile address bar) to the brand color, or removes it. */
-function applyThemeColorMeta(brandColor: string | null) {
+/** Sets the browser UI color (e.g. mobile address bar) to the primary color, or removes it. */
+function applyThemeColorMeta(primaryColor: string | null) {
   const { head } = document;
-  head.querySelectorAll(`meta[${THEME_COLOR_ATTRIBUTE}]`).forEach((meta) => meta.remove());
-  if (brandColor) {
+  for (const meta of head.querySelectorAll(`meta[${THEME_COLOR_ATTRIBUTE}]`)) meta.remove();
+  if (primaryColor) {
     const meta = document.createElement("meta");
     meta.name = "theme-color";
-    meta.content = brandColor;
+    meta.content = primaryColor;
     meta.setAttribute(THEME_COLOR_ATTRIBUTE, "");
     head.appendChild(meta);
   }
@@ -53,18 +53,18 @@ function applyFavicon(favicon: string | null) {
   if (defaultIconLinks === null) {
     defaultIconLinks = Array.from(head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'));
   }
-  head.querySelectorAll(`link[${FAVICON_ATTRIBUTE}]`).forEach((link) => link.remove());
+  for (const link of head.querySelectorAll(`link[${FAVICON_ATTRIBUTE}]`)) link.remove();
   if (favicon) {
-    defaultIconLinks.forEach((link) => link.remove());
+    for (const link of defaultIconLinks) link.remove();
     const link = document.createElement("link");
     link.rel = "icon";
     link.href = favicon;
     link.setAttribute(FAVICON_ATTRIBUTE, "");
     head.appendChild(link);
   } else {
-    defaultIconLinks.forEach((link) => {
+    for (const link of defaultIconLinks) {
       if (!link.isConnected) head.appendChild(link);
-    });
+    }
   }
 }
 
@@ -76,14 +76,14 @@ export default function ApplyBranding() {
 
   useEffect(() => {
     if (!branding) return;
-    applyThemeColor("brand", branding.brandColor);
+    applyThemeColor("primary", branding.primaryColor);
     applyThemeColor("secondary", branding.secondaryColor);
     applyThemeColor("success", branding.successColor);
     applyThemeColor("info", branding.infoColor);
     applyThemeColor("warning", branding.warningColor);
     applyThemeColor("danger", branding.dangerColor);
     applyThemeColor("muted", branding.mutedColor);
-    applyThemeColorMeta(branding.brandColor);
+    applyThemeColorMeta(branding.primaryColor);
     applyFavicon(branding.favicon);
     document.title = branding.headerTitle || defaultTitle;
   }, [branding]);

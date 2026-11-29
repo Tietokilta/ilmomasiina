@@ -6,7 +6,7 @@ import { useField } from "react-final-form";
 import { useTranslation } from "react-i18next";
 
 import FieldRow from "../../components/FieldRow";
-import { isHexColor } from "../../utils/brandColor";
+import { isHexColor } from "../../utils/themeColor";
 
 /** Reads a compiled default color, exposed as a CSS variable in `styles/_branding.scss`. */
 function useDefaultColor(variable: string) {

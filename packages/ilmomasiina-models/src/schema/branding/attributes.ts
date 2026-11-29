@@ -69,7 +69,7 @@ const optionalImage = (description: string, maxLength: number) =>
 
 /** Color and image settings. `null` means the built-in default compiled into the frontend. */
 export const brandingThemeSettings = Type.Object({
-  brandColor: optionalColor("Brand (primary) color, used for the header, links and primary buttons"),
+  primaryColor: optionalColor("Brand (primary) color, used for the header, links and primary buttons"),
   secondaryColor: optionalColor("Secondary color, used for secondary buttons"),
   successColor: optionalColor("Success color, used for open signups and success messages"),
   infoColor: optionalColor("Info color, used for informational messages"),

@@ -6,40 +6,51 @@
 // compiled Sass variables, and ApplyBranding overrides the variables on <html> when an admin has
 // configured custom colors. Everything else uses the variables unconditionally.
 
-// Declares the variables for one theme color. `$lighter-hover` makes hover states lighter instead of darker.
-@mixin ilmo-theme-color-variables($name, $color, $lighter-hover) {
+// Declares the base variables for one theme color. ApplyBranding sets the same ones at runtime.
+@mixin ilmo-theme-color-variables($name, $color) {
   --ilmo-#{$name}-color: #{$color};
   --ilmo-#{$name}-rgb: #{to-rgb($color)};
   --ilmo-#{$name}-contrast: #{color-contrast($color)};
-  --ilmo-#{$name}-hover-bg: #{if($lighter-hover, lighten($color, 15%), shade-color($color, 15%))};
-  --ilmo-#{$name}-hover-border: #{if($lighter-hover, lighten($color, 20%), shade-color($color, 20%))};
-  --ilmo-#{$name}-active-bg: #{if($lighter-hover, lighten($color, 20%), shade-color($color, 20%))};
-  --ilmo-#{$name}-active-border: #{if($lighter-hover, lighten($color, 25%), shade-color($color, 25%))};
-  --ilmo-#{$name}-focus-border: #{tint-color($color, 50%)};
 }
+
+// Declares the variables derived from the base variables of one theme color. These must be redeclared
+// wherever the base variables are, since var() is resolved where a custom property is declared.
+// Hover and active states mix toward the contrast color, i.e. get lighter for dark colors and darker for light.
+@mixin ilmo-theme-color-derived-variables($name) {
+  $color: var(--ilmo-#{$name}-color);
+  $contrast: var(--ilmo-#{$name}-contrast);
+  --ilmo-#{$name}-hover-bg: color-mix(in srgb, #{$color}, #{$contrast} 15%);
+  --ilmo-#{$name}-hover-border: color-mix(in srgb, #{$color}, #{$contrast} 20%);
+  --ilmo-#{$name}-active-bg: color-mix(in srgb, #{$color}, #{$contrast} 20%);
+  --ilmo-#{$name}-active-border: color-mix(in srgb, #{$color}, #{$contrast} 25%);
+  --ilmo-#{$name}-focus-border: color-mix(in srgb, #{$color}, white 50%);
+}
+
+$ilmo-theme-colors: (
+  primary: $primary,
+  secondary: $secondary,
+  success: $success,
+  info: $info,
+  warning: $warning,
+  danger: $danger,
+  muted: $text-muted,
+);
 
 // Declares the default variables for all theme colors.
 @mixin ilmo-default-theme-colors {
-  @include ilmo-theme-color-variables(brand, $primary, $lighter-primary-hover);
-  @include ilmo-theme-color-variables(secondary, $secondary, $lighter-secondary-hover);
-  @include ilmo-theme-color-variables(success, $success, false);
-  @include ilmo-theme-color-variables(info, $info, false);
-  @include ilmo-theme-color-variables(warning, $warning, false);
-  @include ilmo-theme-color-variables(danger, $danger, false);
-  @include ilmo-theme-color-variables(muted, $text-muted, false);
+  @each $name, $color in $ilmo-theme-colors {
+    @include ilmo-theme-color-variables($name, $color);
+    @include ilmo-theme-color-derived-variables($name);
+  }
 }
 
 :root {
   @include ilmo-default-theme-colors;
 
   // Exposed so the admin UI can show the compiled default colors in the color pickers.
-  --ilmo-default-brand-color: #{$primary};
-  --ilmo-default-secondary-color: #{$secondary};
-  --ilmo-default-success-color: #{$success};
-  --ilmo-default-info-color: #{$info};
-  --ilmo-default-warning-color: #{$warning};
-  --ilmo-default-danger-color: #{$danger};
-  --ilmo-default-muted-color: #{$text-muted};
+  @each $name, $color in $ilmo-theme-colors {
+    --ilmo-default-#{$name}-color: #{$color};
+  }
 }
 
 // Areas that must stay usable even with badly chosen theme colors, such as the settings form that previews
@@ -100,10 +111,10 @@
 }
 
 .btn-primary {
-  @include ilmo-button-variant(brand);
+  @include ilmo-button-variant(primary);
 }
 .btn-outline-primary {
-  @include ilmo-button-outline-variant(brand);
+  @include ilmo-button-outline-variant(primary);
 }
 .btn-secondary {
   @include ilmo-button-variant(secondary);
@@ -139,13 +150,13 @@
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {
-  border-color: var(--ilmo-brand-focus-border);
-  box-shadow: 0 0 0 $focus-ring-width rgba(var(--ilmo-brand-rgb), 0.25);
+  border-color: var(--ilmo-primary-focus-border);
+  box-shadow: 0 0 0 $focus-ring-width rgba(var(--ilmo-primary-rgb), 0.25);
 }
 
 .form-check-input:checked {
-  background-color: var(--ilmo-brand-color);
-  border-color: var(--ilmo-brand-color);
+  background-color: var(--ilmo-primary-color);
+  border-color: var(--ilmo-primary-color);
 }
 
 @include ilmo-validation-variant(success, valid);
@@ -156,6 +167,6 @@
 }
 
 .dropdown-menu {
-  --bs-dropdown-link-active-bg: var(--ilmo-brand-color);
-  --bs-dropdown-link-active-color: var(--ilmo-brand-contrast);
+  --bs-dropdown-link-active-bg: var(--ilmo-primary-color);
+  --bs-dropdown-link-active-color: var(--ilmo-primary-contrast);
 }

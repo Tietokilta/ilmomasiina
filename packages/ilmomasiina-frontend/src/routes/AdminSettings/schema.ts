@@ -11,7 +11,7 @@ const link = z
   .max(500)
   .regex(/^($|https?:\/\/|mailto:|\/)/, { error: "adminSettings.errors.invalidLink" });
 
-const color = z.nullable(z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: "adminSettings.errors.invalidColor" }));
+const color = z.nullable(z.string().regex(/^#[0-9a-f]{6}$/i, { error: "adminSettings.errors.invalidColor" }));
 
 // Images are validated when the file is selected.
 const image = z.nullable(z.string());
@@ -27,7 +27,7 @@ export const brandingSchema: ZodType<BrandingSettings> = z.object({
   icalCalendarName: text(0, 100),
   mailFooterText: text(0, 500),
   mailFooterLink: link,
-  brandColor: color,
+  primaryColor: color,
   secondaryColor: color,
   successColor: color,
   infoColor: color,
