@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "timezone": "Europe/Helsinki",
+  "schedule": ["before 6am on monday"],
+  "description": "Only GitHub Actions for now: keeps the workflow actions pinned to commit SHAs and current. npm and Docker dependencies are updated by hand.",
+  "enabledManagers": ["github-actions"],
+  "packageRules": [
+    {
+      "description": "docker-build.yml pushes the image, deploys and publishes to npm, which pull request checks never run, so review action updates instead of automerging them",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions",
+      "automerge": false
+    },
+    {
+      "description": "The test database's major version follows production; change it by hand",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}
