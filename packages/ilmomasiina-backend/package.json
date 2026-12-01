@@ -16,7 +16,7 @@
     "monit:prod": "pm2 monit",
     "build": "tsc --build tsconfig.build.json",
     "clean": "rimraf dist coverage",
-    "typecheck": "tsc --build tsconfig.build.json",
+    "typecheck": "tsc --build tsconfig.typecheck.json",
     "test": "vitest run",
     "test:watch": "vitest watch",
     "test:coverage": "vitest run --coverage",
