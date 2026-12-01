@@ -173,17 +173,29 @@ jobs:
           last="no response"
           headers_file=$(mktemp)
           err_file=$(mktemp)
-          deadline=$((SECONDS + 600))
-          while [ "$SECONDS" -lt "$deadline" ]; do
+          now_ms() { local t=${EPOCHREALTIME//[!0-9]/}; echo $((10#$t / 1000)); }
+          deadline=$(($(now_ms) + 600000))
+          # Seconds left before the deadline, at most 10, as curl's request
+          # timeout and the pause between requests. 0.000 once it has passed.
+          budget() {
+            local left=$((deadline - $(now_ms)))
+            if [ "$left" -gt 10000 ]; then left=10000; fi
+            if [ "$left" -lt 0 ]; then left=0; fi
+            printf '%d.%03d' $((left / 1000)) $((left % 1000))
+          }
+          while true; do
+            timeout=$(budget)
+            if [ "$timeout" = 0.000 ]; then break; fi
             # A new curl per request: no connection reuse and no cookies, so
             # App Service's instance affinity cookie never pins the request.
             # curl fails on a truncated body, so a 2xx here is a complete response.
             rc=0
-            status=$(curl --silent --show-error --max-time 10 \
+            status=$(curl --silent --show-error --max-time "$timeout" \
               --header 'Cache-Control: no-cache' \
               --dump-header "$headers_file" --output /dev/null --write-out '%{http_code}' \
               "$HEALTH_URL" 2>"$err_file") || rc=$?
             version=$(tr -d '\r' < "$headers_file" | sed -n 's/^x-ilmomasiina-version:[[:space:]]*//Ip' | tail -n 1)
+            match=false
             if [ "$rc" -ne 0 ]; then
               last="curl exit $rc: $(cat "$err_file")"
             elif [[ ! "$status" =~ ^2[0-9][0-9]$ ]]; then
@@ -194,16 +206,25 @@ jobs:
               last="serving $version"
             else
               last="serving $version"
+              match=true
+            fi
+            # A response that completes after the deadline does not count.
+            if [ "$(now_ms)" -ge "$deadline" ]; then
+              last="$last (completed after the deadline)"
+              break
+            fi
+            if [ "$match" = true ]; then
               matches=$((matches + 1))
               echo "$last ($matches/$needed)"
               if [ "$matches" -ge "$needed" ]; then exit 0; fi
-              sleep 10
-              continue
+            else
+              if [ "$matches" -gt 0 ]; then echo "count reset after $matches match(es)"; fi
+              matches=0
+              echo "$last"
             fi
-            if [ "$matches" -gt 0 ]; then echo "count reset after $matches match(es)"; fi
-            matches=0
-            echo "$last"
-            sleep 10
+            pause=$(budget)
+            if [ "$pause" = 0.000 ]; then break; fi
+            sleep "$pause"
           done
           echo "::error::$HEALTH_URL did not report X-Ilmomasiina-Version $GITHUB_REF_NAME in $needed consecutive responses within 10 minutes. Last: $last"
           exit 1
@@ -211,7 +232,9 @@ jobs:
   # This is disabled on forks since you probably don't need to upload your own packages
   npm:
     name: Publish JS packages
-    needs: [lint, packagejson]
+    # After the image push (which needs lint and packagejson), so a tag whose
+    # image fails to build publishes nothing. It does not wait for the deploy.
+    needs: [docker]
     permissions:
       packages: write
       contents: read
