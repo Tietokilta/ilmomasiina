@@ -114,8 +114,8 @@ importers:
         specifier: ^4.1.0
         version: 4.1.0
       drizzle-orm:
-        specifier: 1.0.0-rc.5
-        version: 1.0.0-rc.5(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5)
+        specifier: 1.0.0-rc.6
+        version: 1.0.0-rc.6(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5)
       fast-jwt:
         specifier: ^6.3.3
         version: 6.3.3
@@ -220,8 +220,8 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1(vitest@5.0.1)
       drizzle-kit:
-        specifier: 1.0.0-rc.5
-        version: 1.0.0-rc.5(drizzle-orm@1.0.0-rc.5(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5))
+        specifier: 1.0.0-rc.6
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5))
       rimraf:
         specifier: ^6.1.3
         version: 6.1.3
@@ -1958,23 +1958,27 @@ packages:
   dotenv@2.0.0:
     resolution: {integrity: sha512-Y+zZAmv7p2zOdpyZcSIA+aIxohsyfTcNaMeh3YJn9exq85bQhso65Wz9IhjYYNB4zyvXnfi7Ae+FuygARljVJw==}
 
-  drizzle-kit@1.0.0-rc.5:
-    resolution: {integrity: sha512-8glQN7iFK3e1aOIoRit1NtslcsqE/rnlqNw/1jUC5Ph4RFVh/E5Jricxd6Nu2ugj2HlFZlZ6O4006AwqJ9e24g==}
+  drizzle-kit@1.0.0-rc.6:
+    resolution: {integrity: sha512-UNwJcuwG8Iw/5M/aKmmzaX61OQgX+gj87MIEZE4J/2pSDCnQJHjhFhmPq8YNHAHnY81bbGsqiWxlyiybDD1E/g==}
+    engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
       drizzle-orm: '>=1.0.0-rc.5'
+      oxc-parser: ^0.157.0
     peerDependenciesMeta:
       drizzle-orm:
         optional: true
+      oxc-parser:
+        optional: true
 
-  drizzle-orm@1.0.0-rc.5:
-    resolution: {integrity: sha512-7BMYTsAZbQ9DcQCtLG4G202Hq6nc/e8o1EBKN6nBweRI8EGPFe/VdyvWQCsU9fuZSiRjNpELolUSi//JFBq+lw==}
+  drizzle-orm@1.0.0-rc.6:
+    resolution: {integrity: sha512-z/2UDIuD/IbA862MbficiLc0BZodaWoXqSrv3Opdi1k0lx5oK4iX+rayJ1RwHbwFvvDGJpVP2mTYwxefar1xEg==}
+    engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@aws-sdk/client-rds-data': '>=3'
       '@aws/aurora-dsql-node-postgres-connector': '>=0.1.9'
       '@aws/aurora-dsql-postgresjs-connector': '>=0.3.0'
       '@cloudflare/workers-types': '>=4'
-      '@drizzle-team/minipg': '>=0.4.2'
       '@effect/sql-d1': '>=4.0.0'
       '@effect/sql-libsql': '>=4.0.0'
       '@effect/sql-mysql2': '>=4.0.0'
@@ -2000,10 +2004,9 @@ packages:
       '@tursodatabase/serverless': '>=1.4.0'
       '@tursodatabase/sync': '>=0.7.1'
       '@types/better-sqlite3': '*'
-      '@types/mssql': ^9.1.4
+      '@types/mssql': '>=9.1.11'
       '@types/pg': '*'
       '@types/sql.js': '*'
-      '@upstash/redis': '>=1.34.7'
       '@vercel/postgres': '>=0.8.0'
       '@xata.io/client': '*'
       arktype: '>=2.0.0'
@@ -2011,7 +2014,7 @@ packages:
       bun-types: '*'
       effect: '>=4.0.0'
       expo-sqlite: '>=14.0.0'
-      mssql: ^11.0.1
+      mssql: '>=11.0.1'
       mysql2: '>=2'
       pg: '>=8'
       postgres: '>=3'
@@ -2028,8 +2031,6 @@ packages:
       '@aws/aurora-dsql-postgresjs-connector':
         optional: true
       '@cloudflare/workers-types':
-        optional: true
-      '@drizzle-team/minipg':
         optional: true
       '@effect/sql-d1':
         optional: true
@@ -2086,8 +2087,6 @@ packages:
       '@types/pg':
         optional: true
       '@types/sql.js':
-        optional: true
-      '@upstash/redis':
         optional: true
       '@vercel/postgres':
         optional: true
@@ -5815,11 +5814,11 @@ snapshots:
 
   dotenv@2.0.0: {}
 
-  drizzle-kit@1.0.0-rc.5(drizzle-orm@1.0.0-rc.5(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5)):
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5)):
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.5(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5)
+      drizzle-orm: 1.0.0-rc.6(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5)
 
-  drizzle-orm@1.0.0-rc.5(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5):
+  drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(mysql2@3.24.4(@types/node@24.13.5))(pg@8.23.0)(typebox@1.3.34)(zod@4.6.5):
     optionalDependencies:
       '@types/pg': 8.23.1
       mysql2: 3.24.4(@types/node@24.13.5)
