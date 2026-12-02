@@ -23,7 +23,9 @@ const loadingFallback = (
 );
 
 // Code-split route components.
-const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default });
+const page =
+  <K extends string = "default">(load: () => Promise<Record<K, ComponentType>>, key = "default" as K) =>
+  async () => ({ Component: (await load())[key] });
 
 const Layout = () => (
   <>
@@ -61,26 +63,14 @@ const router = createBrowserRouter([
       { path: paths.eventsList, lazy: page(() => import("../routes/EventList")) },
       { path: paths.eventDetails(":slug"), lazy: page(() => import("../routes/SingleEvent")) },
       { path: paths.editSignup(":id", ":editToken"), lazy: page(() => import("../routes/EditSignup")) },
-      {
-        path: paths.completePayment(":id", ":editToken"),
-        lazy: async () => {
-          const { default: EditSignup } = await import("../routes/EditSignup");
-          return { Component: () => <EditSignup paid /> };
-        },
-      },
+      { path: paths.completePayment(":id", ":editToken"), lazy: page(() => import("../routes/EditSignup"), "Paid") },
       { path: paths.adminLogin, lazy: page(() => import("../routes/Login")) },
       { path: paths.adminInitialSetup, lazy: page(() => import("../routes/InitialSetup")) },
       { path: paths.adminEventsList, lazy: page(() => import("../routes/AdminEventsList")) },
       { path: paths.adminUsersList, lazy: page(() => import("../routes/AdminUsers")) },
       { path: paths.adminSettings, lazy: page(() => import("../routes/AdminSettings")) },
       { path: paths.adminEditEvent(":id"), lazy: page(() => import("../routes/Editor")) },
-      {
-        path: paths.adminCopyEvent(":id"),
-        lazy: async () => {
-          const { default: Editor } = await import("../routes/Editor");
-          return { Component: () => <Editor copy /> };
-        },
-      },
+      { path: paths.adminCopyEvent(":id"), lazy: page(() => import("../routes/Editor"), "Copy") },
       { path: paths.adminAuditLog, lazy: page(() => import("../routes/AuditLog")) },
       { path: "*", element: <PageNotFound /> },
     ],
