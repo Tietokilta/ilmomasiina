@@ -33,11 +33,21 @@ const AdminSettings = () => {
 
   return (
     <>
-      <Link to={paths.adminEventsList}>&#8592; {t("adminSettings.returnToEvents")}</Link>
+      {settings?.saved !== false && <Link to={paths.adminEventsList}>&#8592; {t("adminSettings.returnToEvents")}</Link>}
       <h1>{t("adminSettings.title")}</h1>
       {settings ? (
         <>
-          {settings.hasEnvVariables && <Alert variant="info">{t("adminSettings.envVariables")}</Alert>}
+          {settings.hasEnvVariables.length > 0 && settings.saved ? (
+            <Alert variant="warning">
+              {t("adminSettings.envVariables", { vars: settings.hasEnvVariables.join(", ") })}
+            </Alert>
+          ) : settings.hasEnvVariables.length > 0 ? (
+            <Alert variant="info">
+              {t("adminSettings.envVariables.notSaved", { vars: settings.hasEnvVariables.join(", ") })}
+            </Alert>
+          ) : !settings.saved ? (
+            <Alert variant="info">{t("adminSettings.notSaved")}</Alert>
+          ) : null}
           <p>{t("adminSettings.branding.info")}</p>
           <SettingsForm settings={settings} />
         </>

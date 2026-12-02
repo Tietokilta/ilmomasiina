@@ -8,6 +8,7 @@ import setupDatabase, { closeDatabase } from "../src/models";
 import { AuditLog } from "../src/models/auditlog";
 import { Event } from "../src/models/event";
 import { Payment } from "../src/models/payment";
+import { Setting } from "../src/models/setting";
 import { User } from "../src/models/user";
 import type { InjectResponse } from "./routes/api";
 import { testUser } from "./testData";
@@ -24,6 +25,9 @@ beforeAll(async ({}, suite) => {
     global.sequelize = await setupDatabase();
     // Drop the trigger that prevents deleting payments to allow test data to be reset.
     await global.sequelize.query("DROP TRIGGER IF EXISTS payment_prevent_delete ON payment;");
+    // Reset settings left by previous runs, as initApp refuses to start if they don't match the environment.
+    await Setting.truncate();
+    await Setting.createDefaults();
   } else {
     global.sequelize = undefined as any;
   }

@@ -43,8 +43,12 @@ export const adminSettings = Type.Object({
   defaultLanguage,
   currency,
   frontendNames,
-  hasEnvVariables: Type.Boolean({
-    description: "Whether any environment variables that can be migrated to the settings are still configured.",
+  hasEnvVariables: Type.Array(Type.String(), {
+    description:
+      "The names of environment variables that have been migrated to the settings and should be removed from the environment.",
+  }),
+  saved: Type.Boolean({
+    description: "Whether the settings have been saved by an admin. False if they are only imported from defaults.",
   }),
 });
 

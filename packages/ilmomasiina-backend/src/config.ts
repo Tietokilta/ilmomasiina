@@ -5,6 +5,7 @@ import Value from "typebox/value";
 import { type SettingsUpdateBody, settingsUpdateBody } from "@tietokilta/ilmomasiina-models";
 import { FrontendsConfig, frontendsSchema, stripeBrandingSchema } from "./configSchemas";
 import i18n, { i18nResources, knownLanguages } from "./i18n";
+import type { FlatSettingsKey } from "./models/setting";
 import { envBoolean, envEnum, envInteger, envJson, envString, frontendFilesPath } from "./util/config";
 import { isValidTimezone } from "./util/timezone";
 
@@ -57,24 +58,6 @@ if (process.env.MAIL_DEFAULT_LANG) {
 
 const baseUrl = envString("BASE_URL");
 
-/** Environment variables that only provide defaults for admin-editable settings.
- * These can be removed once the settings have been saved in the UI.
- */
-const settingsEnvVariables = [
-  "BRANDING_HEADER_TITLE_TEXT",
-  "BRANDING_HEADER_TITLE_TEXT_SHORT",
-  "BRANDING_FOOTER_GDPR_TEXT",
-  "BRANDING_FOOTER_GDPR_LINK",
-  "BRANDING_FOOTER_HOME_TEXT",
-  "BRANDING_FOOTER_HOME_LINK",
-  "BRANDING_LOGIN_PLACEHOLDER_EMAIL",
-  "BRANDING_MAIL_FOOTER_TEXT",
-  "BRANDING_MAIL_FOOTER_LINK",
-  "BRANDING_ICAL_CALENDAR_NAME",
-  "APP_TIMEZONE",
-  "DEFAULT_LANGUAGE",
-];
-
 // Initial settings saved in the database if there are none saved.
 const defaultSettings: SettingsUpdateBody = {
   branding: {
@@ -105,6 +88,22 @@ const defaultSettings: SettingsUpdateBody = {
   timezone: envString("APP_TIMEZONE", "Europe/Helsinki"),
   defaultLanguage: envEnum("DEFAULT_LANGUAGE", knownLanguages, "fi"),
 };
+
+// Determine which environment variables from above are still set.
+const settingsEnvVariables: [FlatSettingsKey, string][] = [
+  ["headerTitle", "BRANDING_HEADER_TITLE_TEXT"],
+  ["headerTitleShort", "BRANDING_HEADER_TITLE_TEXT_SHORT"],
+  ["footerGdprText", "BRANDING_FOOTER_GDPR_TEXT"],
+  ["footerGdprLink", "BRANDING_FOOTER_GDPR_LINK"],
+  ["footerHomeText", "BRANDING_FOOTER_HOME_TEXT"],
+  ["footerHomeLink", "BRANDING_FOOTER_HOME_LINK"],
+  ["loginPlaceholderEmail", "BRANDING_LOGIN_PLACEHOLDER_EMAIL"],
+  ["mailFooterText", "BRANDING_MAIL_FOOTER_TEXT"],
+  ["mailFooterLink", "BRANDING_MAIL_FOOTER_LINK"],
+  ["icalCalendarName", "BRANDING_ICAL_CALENDAR_NAME"],
+  ["timezone", "APP_TIMEZONE"],
+  ["defaultLanguage", "DEFAULT_LANGUAGE"],
+];
 
 // Fill in default values in frontend config
 const baseFrontends = envJson("FRONTENDS", frontendsSchema, {});
@@ -171,8 +170,8 @@ const config = {
   /** From: address for emails. */
   mailFrom: envString("MAIL_FROM"),
 
-  /** Whether any of the environment variables used as defaults for admin-editable settings are set. */
-  hasSettingsEnvVariables: settingsEnvVariables.some((name) => process.env[name] !== undefined),
+  /** The settings for which corresponding environment variables used as defaults are still set. */
+  settingsEnvVariables: new Map(settingsEnvVariables.filter(([, name]) => process.env[name] !== undefined)),
 
   /** Initial values for admin-editable settings, stored on first startup. Admins can override these in the UI. */
   defaultSettings,

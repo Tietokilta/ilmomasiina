@@ -3,6 +3,7 @@ import React, { useEffect, useMemo } from "react";
 import { Button, Form as BsForm, Spinner } from "react-bootstrap";
 import { Form, useFormState } from "react-final-form";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { toast } from "react-toastify";
 
 import { ApiError, errorDesc } from "@tietokilta/ilmomasiina-client";
@@ -18,6 +19,7 @@ import SelectBox, { SelectOptions } from "../../components/SelectBox";
 import { knownLanguages, TKey } from "../../i18n";
 import { defaultLoginPlaceholderEmail, useSettingsStore } from "../../modules/settings";
 import useStore from "../../modules/store";
+import paths from "../../paths";
 import convertZodError from "../../utils/convertZodError";
 import { useFieldValue } from "../../utils/fieldHooks";
 import useEvent from "../../utils/useEvent";
@@ -144,6 +146,7 @@ const SettingsForm = ({ settings }: Props) => {
   const updateSettings = useStore((state) => state.adminSettings.updateSettings);
   const loadSettings = useSettingsStore((state) => state.loadSettings);
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   // The saved time zone may be an alias or otherwise missing from the browser's list (e.g. "UTC").
   const timezoneOptions = useMemo<SelectOptions>(
@@ -162,6 +165,8 @@ const SettingsForm = ({ settings }: Props) => {
       // Reload the public settings store, which applies once the admin leaves the settings page.
       await loadSettings();
       toast.success(t("adminSettings.branding.success"), { autoClose: 2000 });
+      // Admins are redirected here until the first save, so return them to the events list after it.
+      if (!settings.saved) void navigate(paths.adminEventsList);
     } catch (err) {
       toast.error(t(errorDesc<TKey>(err as ApiError, "adminSettings.branding.errors")), { autoClose: 5000 });
     }

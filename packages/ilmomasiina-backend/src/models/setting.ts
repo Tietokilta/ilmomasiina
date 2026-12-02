@@ -2,7 +2,14 @@ import { DataTypes, Model, Sequelize, Transaction } from "sequelize";
 import { Static, Type } from "typebox";
 import Value from "typebox/value";
 
-import { frontendSettings, type SettingsUpdateBody, settingsUpdateBody } from "@tietokilta/ilmomasiina-models";
+import {
+  type AdminSettings,
+  brandingKeys,
+  type BrandingSettings,
+  frontendSettings,
+  type SettingsUpdateBody,
+  settingsUpdateBody,
+} from "@tietokilta/ilmomasiina-models";
 import config from "../config";
 import { isKnownLanguage } from "../i18n";
 import { decodeDataUrl } from "../util/dataUrl";
@@ -24,6 +31,8 @@ const storedSettings = Type.Object({
     { ico: generatedIcon, light: generatedIcon, dark: generatedIcon, appleTouch: generatedIcon },
     { default: {} },
   ),
+  /** Whether the settings have been saved by an admin. False if they are only imported from environment variables. */
+  saved: Type.Boolean({ default: false }),
 });
 
 /** Settings as stored in the database. */
@@ -36,7 +45,7 @@ const LOGO_PATH = "branding/logo";
  *
  * This renders the icons, which may take a while, so call it before opening a transaction.
  */
-export async function prepareSettings(value: SettingsUpdateBody): Promise<StoredSettings> {
+export async function prepareSettings(value: SettingsUpdateBody, saved: boolean): Promise<StoredSettings> {
   // Clean a copy, as callers may pass objects with extra properties.
   const cleaned = Value.Clean(settingsUpdateBody, Value.Clone(value));
   Value.Assert(settingsUpdateBody, cleaned);
@@ -51,7 +60,18 @@ export async function prepareSettings(value: SettingsUpdateBody): Promise<Stored
     ...cleaned,
     logoPath: logo && `${LOGO_PATH}?v=${decodeDataUrl(logo).hash}`,
     generatedIcons: await generateIcons(cleaned.branding),
+    saved,
   };
+}
+
+export type FlatSettingsKey = keyof AdminSettings | keyof BrandingSettings;
+
+/** Returns the names of the editable settings that differ between `a` and `b`. Branding keys are not prefixed. */
+export function changedSettings(a: SettingsUpdateBody, b: SettingsUpdateBody): FlatSettingsKey[] {
+  const changed: FlatSettingsKey[] = brandingKeys.filter((key) => a.branding[key] !== b.branding[key]);
+  if (a.timezone !== b.timezone) changed.push("timezone");
+  if (a.defaultLanguage !== b.defaultLanguage) changed.push("defaultLanguage");
+  return changed;
 }
 
 export interface SettingAttributes {
@@ -77,13 +97,21 @@ export class Setting extends Model<SettingAttributes> implements SettingAttribut
     return value;
   }
 
-  /** Stores the initial settings from the server configuration, unless settings are already stored. */
+  /** Stores the initial settings from the environment variables, unless settings are already stored. */
   static async createDefaults(transaction?: Transaction) {
+    const value = await prepareSettings(config.defaultSettings, false);
     // ON CONFLICT DO NOTHING, so that concurrently starting instances don't fail.
-    await Setting.bulkCreate([{ key: SETTINGS_KEY, value: await prepareSettings(config.defaultSettings) }], {
-      ignoreDuplicates: true,
-      transaction,
-    });
+    await Setting.bulkCreate([{ key: SETTINGS_KEY, value }], { ignoreDuplicates: true, transaction });
+  }
+
+  /** Returns the stored settings that differ from the environment-variable defaults, if the stored settings have
+   * never been saved. Changes to the variables are no longer stored in the database, so these differences would
+   * be silently ignored.
+   */
+  static async getChangedKeysIfNeverSaved(configSettings: SettingsUpdateBody = config.defaultSettings) {
+    const stored = await Setting.getStored();
+    if (stored.saved) return [];
+    return changedSettings(stored, configSettings);
   }
 
   /** Replaces the stored settings. Use `prepareSettings` to create the value. */

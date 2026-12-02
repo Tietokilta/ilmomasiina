@@ -16,7 +16,8 @@
   calendar name
   - `BRANDING_HEADER_*`, `BRANDING_FOOTER_*`, `BRANDING_LOGIN_*`, `APP_TIMEZONE`, `DEFAULT_LANGUAGE`, `CURRENCY` and
     `FRONTENDS` are now read by the backend and imported to the database on first run
-  - The Settings page notes if these variables are still set, so they can be removed after first run
+  - Admins are redirected to the Settings page to check the settings once after the migration
+  - The Settings page warns if these variables are still set; please remove them after the first run
   - Built-in Tietokilta branding is removed
 - Added payment support via Stripe
   - Paid signups cannot be edited or deleted by users after payment, unless the price does not change

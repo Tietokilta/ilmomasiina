@@ -87,7 +87,7 @@ function toFrontendBranding({
 }
 
 /** Drops the settings not visible to the frontend and adds a matcher for derived values. */
-function toFrontendSettings({ hasEnvVariables, branding, ...settings }: AdminSettings): FrontendSettings {
+function toFrontendSettings({ hasEnvVariables, saved, branding, ...settings }: AdminSettings): FrontendSettings {
   return {
     ...settings,
     branding: toFrontendBranding(branding),
@@ -102,8 +102,12 @@ const defaultSettings: AdminSettings = {
   defaultLanguage: config.defaultSettings.defaultLanguage,
   currency: config.currency,
   frontendNames: ["default"],
-  hasEnvVariables: config.hasSettingsEnvVariables,
+  hasEnvVariables: Array.from(config.settingsEnvVariables.values()),
+  saved: false,
 };
+
+/** Effective settings after saving, before customizations. */
+const savedSettings: AdminSettings = { ...defaultSettings, saved: true };
 
 /** Default values for the non-branding editable settings. */
 const defaultGeneral = {
@@ -204,6 +208,18 @@ describe("GET /api/settings", () => {
     expect(data).toEqual({ ...defaultSettings, branding: emptyBrandingSettings });
   });
 
+  test("tracks whether settings have been saved", async () => {
+    const [initial] = await fetchAdminSettings();
+    expect(initial.saved).toBe(false);
+    await updateSettings({ branding: config.defaultSettings.branding, ...defaultGeneral });
+    const [saved] = await fetchAdminSettings();
+    expect(saved.saved).toBe(true);
+    // Not reset on restart.
+    await Setting.createDefaults();
+    const [restarted] = await fetchAdminSettings();
+    expect(restarted.saved).toBe(true);
+  });
+
   test("fills in colors and images missing from stored settings", async () => {
     // Simulate settings saved by a version before the colors and images were added.
     const { primaryColor, infoColor, logo, ...oldBranding } = customBranding;
@@ -222,7 +238,7 @@ describe("GET /api/admin/settings", () => {
     await updateBranding({ ...emptyBrandingSettings, headerTitle: "Custom" });
     const [data, response] = await fetchAdminSettings();
     expect(response.statusCode).toBe(200);
-    expect(data).toEqual({ ...defaultSettings, branding: { ...emptyBrandingSettings, headerTitle: "Custom" } });
+    expect(data).toEqual({ ...savedSettings, branding: { ...emptyBrandingSettings, headerTitle: "Custom" } });
   });
 });
 
@@ -256,7 +272,7 @@ describe("PUT /api/admin/settings", () => {
     });
     expect(response.statusCode).toBe(200);
     expect(data).toEqual({
-      ...defaultSettings,
+      ...savedSettings,
       branding: emptyBrandingSettings,
       timezone: "Asia/Tokyo",
       defaultLanguage: "en",
@@ -517,5 +533,25 @@ describe("settings in other features", () => {
     expect(response.statusCode).toBe(201);
     expect(emailSend).toHaveBeenCalledTimes(1);
     expect(emailSend.mock.calls[0][1]).toBe("User created for Ilmomasiina");
+  });
+});
+
+describe("Setting.getUnappliedConfigSettings", () => {
+  test("returns nothing when the configuration matches the imported settings", async () => {
+    expect(await Setting.getChangedKeysIfNeverSaved(config.defaultSettings)).toEqual([]);
+  });
+
+  test("returns settings changed in the configuration since importing", async () => {
+    const changedConfig = {
+      ...config.defaultSettings,
+      branding: { ...config.defaultSettings.branding, headerTitle: "Changed" },
+      timezone: "Asia/Tokyo",
+    };
+    expect(await Setting.getChangedKeysIfNeverSaved(changedConfig)).toEqual(["headerTitle", "timezone"]);
+  });
+
+  test("returns nothing once the settings have been saved", async () => {
+    await updateBranding(customBranding);
+    expect(await Setting.getChangedKeysIfNeverSaved(config.defaultSettings)).toEqual([]);
   });
 });

@@ -7,10 +7,13 @@ export interface AdminSettingsState {
   /** Stored settings, for editing. */
   settings: AdminSettings | null;
   loadError?: ApiError;
+  /** Whether the settings are known to have been saved once. Kept on reset, as this can't change back. */
+  saved: boolean;
 }
 
 const initialState: AdminSettingsState = {
   settings: null,
+  saved: false,
 };
 
 export type AdminSettingsSlice = AdminSettingsState & {
@@ -22,28 +25,25 @@ export type AdminSettingsSlice = AdminSettingsState & {
   updateSettings: (data: SettingsUpdateBody) => Promise<AdminSettings>;
 };
 
-export const adminSettingsSlice = storeSlice<Root>()(
-  "adminSettings",
-  (set, get, store, getSlice, setSlice, resetState) => ({
-    ...initialState,
-    resetState,
+export const adminSettingsSlice = storeSlice<Root>()("adminSettings", (set, get, store, getSlice, setSlice) => ({
+  ...initialState,
+  resetState: () => setSlice({ settings: null, loadError: undefined }),
 
-    getSettings: async () => {
-      try {
-        const response = await get().auth.adminApiFetch<AdminSettings>("admin/settings");
-        setSlice({ settings: response, loadError: undefined });
-      } catch (e) {
-        setSlice({ settings: null, loadError: e as ApiError });
-      }
-    },
+  getSettings: async () => {
+    try {
+      const response = await get().auth.adminApiFetch<AdminSettings>("admin/settings");
+      setSlice({ settings: response, loadError: undefined, saved: response.saved });
+    } catch (e) {
+      setSlice({ settings: null, loadError: e as ApiError });
+    }
+  },
 
-    updateSettings: async (data: SettingsUpdateBody) => {
-      const settings = await get().auth.adminApiFetch<AdminSettings>("admin/settings", {
-        method: "PUT",
-        body: data,
-      });
-      setSlice({ settings });
-      return settings;
-    },
-  }),
-);
+  updateSettings: async (data: SettingsUpdateBody) => {
+    const settings = await get().auth.adminApiFetch<AdminSettings>("admin/settings", {
+      method: "PUT",
+      body: data,
+    });
+    setSlice({ settings, saved: settings.saved });
+    return settings;
+  },
+}));
