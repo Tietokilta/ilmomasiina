@@ -14,6 +14,9 @@ import paths from "../../../paths";
 import { usePriceFormatter } from "../../../utils/priceFormat";
 import { useSignupStateText } from "../../../utils/signupStateText";
 
+// Imported here too, as this component is also used in the editor preview.
+import "../SingleEvent.scss";
+
 // Show the countdown one minute before opening the signup.
 const COUNTDOWN_DURATION = 60 * 1000;
 

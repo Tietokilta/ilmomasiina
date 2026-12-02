@@ -204,7 +204,7 @@
     "editor.basic.price": "Hinta",
     "editor.basic.price.info": "Tämä on käyttäjälle tarkoitettu selite tekstimuodossa. Ilmomasiinan kautta maksettavat maksut määritellään erikseen Kiintiöt-välilehdellä.",
     "editor.basic.description": "Kuvaus",
-    "editor.basic.description.info": "Kuvauksessa voi käyttää Markdownia.",
+    "editor.basic.description.info": "Kuvauksessa voi käyttää Markdownia. Myös GitHub-tyyppiset korostukset, kuten [!NOTE] ovat tuettuja.",
     "editor.basic.registrationStartDate": "Ilmo alkaa",
     "editor.basic.registrationEndDate": "Ilmo päättyy",
     "editor.basic.signupsPublic": "Ilmojen julkisuus",

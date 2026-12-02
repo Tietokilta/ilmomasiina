@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
@@ -9,6 +9,10 @@ import LinkButton from "../../../components/LinkButton";
 import useStore from "../../../modules/store";
 import paths from "../../../paths";
 import { useEventDateTimeFormatter } from "../../../utils/dateFormat";
+import remarkAlerts, { ALERT_TYPES, RemarkAlertsOptions } from "../../../utils/remarkAlerts";
+
+// Imported here too, as this component is also used in the editor preview.
+import "../SingleEvent.scss";
 
 const EventDescription = () => {
   const event = useSingleEventContext().localizedEvent!;
@@ -16,6 +20,14 @@ const EventDescription = () => {
   const loggedIn = useStore((state) => state.auth.loggedIn);
   const { t } = useTranslation();
   const eventDateFormat = useEventDateTimeFormatter();
+  const alertOptions = useMemo<RemarkAlertsOptions>(
+    () => ({
+      titles: Object.fromEntries(
+        ALERT_TYPES.map((type) => [type, t(`singleEvent.alert.${type}`)]),
+      ) as RemarkAlertsOptions["titles"],
+    }),
+    [t],
+  );
 
   return (
     <>
@@ -72,7 +84,9 @@ const EventDescription = () => {
         )}
       </div>
       <div className="ilmo--event-description">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{event.description || ""}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm, [remarkAlerts, alertOptions]]}>
+          {event.description || ""}
+        </ReactMarkdown>
       </div>
     </>
   );
