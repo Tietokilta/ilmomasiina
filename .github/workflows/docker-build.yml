@@ -1,7 +1,6 @@
 name: Build & deploy
-# Everything that ships from a release tag: run lint-test.yml, then push the
-# Docker image, deploy v3 tags to Azure and publish the JS packages. npm trusted
-# publishing is bound to this file name, so keep it.
+# Build Docker image and NPM packages, push to GitHub Packages and NPM, and deploy to Azure App Service.
+# npm trusted publishing is tied to this file's name; don't rename it blindly.
 
 env:
   # Change this to upload the built image to your own organization.
@@ -23,13 +22,9 @@ on:
     # branches: [dev]
     # You'll likely also want to disable lint-test.yml running on the branch in that case, as it's redundant.
 
-# Runs of the same tag queue instead of cancelling each other, so a rerun never
-# stops a push, deploy or publish halfway. Each tag is its own group: in a
-# shared group GitHub would drop a pending run when a newer one arrives, and
-# that tag would never publish its packages. The deploy job has its own group
-# that serialises deploys across tags.
+# Queue builds for the same branch/tag. The deploy job separately queues all deploys.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: build-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -39,6 +34,9 @@ jobs:
   lint:
     name: Lint & type-check
     uses: ./.github/workflows/lint-test.yml
+    with:
+      # We'll build the Docker image ourselves, so don't bother.
+      skip-docker: true
 
   packagejson:
     name: Check package.json versions
@@ -96,7 +94,7 @@ jobs:
             type=semver,pattern={{version}},enable=${{ github.ref_type == 'tag' }}
             type=semver,pattern={{major}}.{{minor}},enable=${{ github.ref_type == 'tag' }}
             type=ref,event=branch,enable=${{ github.ref_type == 'branch' }}
-            type=sha,format=long
+            type=sha
 
       - name: Get version tag
         id: get-version
@@ -107,12 +105,8 @@ jobs:
         with:
           context: .
           push: true
-          # Saved by lint-test.yml on pushes to the default branch; never saved here.
-          cache-from: type=gha,scope=docker-image
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Customize your build here. lint-test.yml builds the image with the
-          # same args (except VERSION) on pull requests; keep them in sync.
           build-args: |
             BRANDING_HEADER_TITLE_TEXT=${{ env.branding_header_title_text }}
             BRANDING_HEADER_TITLE_TEXT_SHORT=${{ env.branding_header_title_text_short }}
@@ -124,17 +118,18 @@ jobs:
             VERSION=${{steps.get-version.outputs.version}}
     outputs:
       tag: ${{ steps.meta.outputs.version }}
+      version: ${{ steps.get-version.outputs.version }}
 
   # This is disabled on forks, you'll most likely need to modify it anyway for your usage
   deploy:
     name: Push update to App Service
-    needs: docker
+    needs: [docker]
     if: github.repository == 'Tietokilta/ilmomasiina' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v3.')
     runs-on: ubuntu-latest
     environment: production
-    # One deploy to the app at a time, never cancelled halfway.
+    # One deploy to the app at a time.
     concurrency:
-      group: deploy-tik-ilmo-prod-app
+      group: deploy
       cancel-in-progress: false
     permissions:
       id-token: write
@@ -147,94 +142,40 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # Deploys the semver tag. The docker job pushes it in the same push as
-      # sha-<commit>, so both name the same image; the semver tag is the one
-      # the version header below reports.
       - uses: azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
         with:
           app-name: tik-ilmo-prod-app
           images: "${{ env.docker_tag }}:${{ needs.docker.outputs.tag }}"
 
-      # webapps-deploy returns before App Service has switched to the new
-      # container. The backend sends X-Ilmomasiina-Version (the image's VERSION,
-      # which is this tag) on every response, so wait up to 10 minutes until
-      # /api/ reports this tag in 3 consecutive responses 10 seconds apart. A
-      # failed request, an error status, a missing header or any other version
-      # starts the count again, so a new container that answers once during the
-      # switch-over and then disappears, or an old one still answering, does not
-      # pass. This only samples what the public URL serves; it does not prove
-      # that every instance runs the new version.
+      # webapps-deploy returns before App Service switches containers. Wait up to 10 minutes
+      # for /api/ to report the new tag in X-Ilmomasiina-Version, 3 times in a row.
       - name: Wait for the new version to serve traffic
         env:
           HEALTH_URL: https://ilmo.tietokilta.fi/api/
+          VERSION: ${{ needs.docker.outputs.version }}
         run: |
-          needed=3
           matches=0
-          last="no response"
-          headers_file=$(mktemp)
-          err_file=$(mktemp)
-          now_ms() { local t=${EPOCHREALTIME//[!0-9]/}; echo $((10#$t / 1000)); }
-          deadline=$(($(now_ms) + 600000))
-          # Seconds left before the deadline, at most 10, as curl's request
-          # timeout and the pause between requests. 0.000 once it has passed.
-          budget() {
-            local left=$((deadline - $(now_ms)))
-            if [ "$left" -gt 10000 ]; then left=10000; fi
-            if [ "$left" -lt 0 ]; then left=0; fi
-            printf '%d.%03d' $((left / 1000)) $((left % 1000))
-          }
-          while true; do
-            timeout=$(budget)
-            if [ "$timeout" = 0.000 ]; then break; fi
-            # A new curl per request: no connection reuse and no cookies, so
-            # App Service's instance affinity cookie never pins the request.
-            # curl fails on a truncated body, so a 2xx here is a complete response.
-            rc=0
-            status=$(curl --silent --show-error --max-time "$timeout" \
-              --header 'Cache-Control: no-cache' \
-              --dump-header "$headers_file" --output /dev/null --write-out '%{http_code}' \
-              "$HEALTH_URL" 2>"$err_file") || rc=$?
-            version=$(tr -d '\r' < "$headers_file" | sed -n 's/^x-ilmomasiina-version:[[:space:]]*//Ip' | tail -n 1)
-            match=false
-            if [ "$rc" -ne 0 ]; then
-              last="curl exit $rc: $(cat "$err_file")"
-            elif [[ ! "$status" =~ ^2[0-9][0-9]$ ]]; then
-              last="HTTP $status"
-            elif [ -z "$version" ]; then
-              last="no X-Ilmomasiina-Version header (HTTP $status)"
-            elif [ "$version" != "$GITHUB_REF_NAME" ]; then
-              last="serving $version"
-            else
-              last="serving $version"
-              match=true
-            fi
-            # A response that completes after the deadline does not count.
-            if [ "$(now_ms)" -ge "$deadline" ]; then
-              last="$last (completed after the deadline)"
-              break
-            fi
-            if [ "$match" = true ]; then
+          while [ "$SECONDS" -lt 600 ]; do
+            # No cookies, so App Service's affinity cookie can't pin an instance.
+            version=$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' -o /dev/null -D - "$HEALTH_URL" \
+              | tr -d '\r' | sed -n 's/^x-ilmomasiina-version: *//Ip') || version=
+            echo "Serving: ${version:-(no version)}"
+            if [ "$version" = "$VERSION" ]; then
               matches=$((matches + 1))
-              echo "$last ($matches/$needed)"
-              if [ "$matches" -ge "$needed" ]; then exit 0; fi
+              if [ "$matches" -ge 3 ]; then exit 0; fi
             else
-              if [ "$matches" -gt 0 ]; then echo "count reset after $matches match(es)"; fi
               matches=0
-              echo "$last"
             fi
-            pause=$(budget)
-            if [ "$pause" = 0.000 ]; then break; fi
-            sleep "$pause"
+            sleep 10
           done
-          echo "::error::$HEALTH_URL did not report X-Ilmomasiina-Version $GITHUB_REF_NAME in $needed consecutive responses within 10 minutes. Last: $last"
+          echo "::error::$HEALTH_URL did not serve $VERSION 3 times in a row within 10 minutes"
           exit 1
 
   # This is disabled on forks since you probably don't need to upload your own packages
   npm:
     name: Publish JS packages
-    # After the image push (which needs lint and packagejson), so a tag whose
-    # image fails to build publishes nothing. It does not wait for the deploy.
-    needs: [docker]
+    # We skip the Docker build in lint-test.yml, so depend on the docker job here for validation.
+    needs: [lint, packagejson, docker]
     permissions:
       packages: write
       contents: read
@@ -246,25 +187,15 @@ jobs:
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install pnpm via corepack
+        run: corepack enable
 
       - name: Setup Node.js for NPM
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           registry-url: "https://registry.npmjs.org"
           node-version-file: ".nvmrc"
-
-      - name: Get pnpm store path
-        id: pnpm-store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-
-      # Saved by lint-test.yml on pushes to the default branch; never saved here.
-      - name: Restore pnpm store
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-store-${{ runner.os }}-
+          cache: pnpm
 
       - # Necessary for OIDC auth
         name: Update npm to latest
@@ -281,21 +212,18 @@ jobs:
       - name: Determine NPM tag
         id: npm-tag
         run: |
-          VERSION="$GITHUB_REF_NAME"
-          if [[ $VERSION == *-beta* ]] || [[ $VERSION == *-rc* ]]; then
+          if [[ "$GITHUB_REF_NAME" == *-beta* ]] || [[ "$GITHUB_REF_NAME" == *-rc* ]]; then
             echo "tag=next" >> "$GITHUB_OUTPUT"
-          elif [[ $VERSION == *-* ]]; then
+          elif [[ "$GITHUB_REF_NAME" == *-* ]]; then
             echo "tag=dev" >> "$GITHUB_OUTPUT"
           else
             echo "tag=latest" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Publish to NPM
-        env:
-          NPM_TAG: ${{ steps.npm-tag.outputs.tag }}
         run: |
-          pnpm publish --filter @tietokilta/ilmomasiina-models --no-git-checks --access public --tag "$NPM_TAG"
-          pnpm publish --filter @tietokilta/ilmomasiina-client --no-git-checks --access public --tag "$NPM_TAG"
+          pnpm publish --filter @tietokilta/ilmomasiina-models --no-git-checks --access public --tag "${{ steps.npm-tag.outputs.tag }}"
+          pnpm publish --filter @tietokilta/ilmomasiina-client --no-git-checks --access public --tag "${{ steps.npm-tag.outputs.tag }}"
 
       - name: Setup Node.js for GitHub Packages
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -304,8 +232,7 @@ jobs:
 
       - name: Publish to GitHub Packages
         run: |
-          pnpm publish --filter @tietokilta/ilmomasiina-models --no-git-checks --access public --tag "$NPM_TAG"
-          pnpm publish --filter @tietokilta/ilmomasiina-client --no-git-checks --access public --tag "$NPM_TAG"
+          pnpm publish --filter @tietokilta/ilmomasiina-models --no-git-checks --access public --tag "${{ steps.npm-tag.outputs.tag }}"
+          pnpm publish --filter @tietokilta/ilmomasiina-client --no-git-checks --access public --tag "${{ steps.npm-tag.outputs.tag }}"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TAG: ${{ steps.npm-tag.outputs.tag }}
