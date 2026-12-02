@@ -2,24 +2,20 @@ import { create } from "zustand";
 
 // Import via full path to reduce entry chunk size.
 import { apiFetch } from "@tietokilta/ilmomasiina-client/dist/api";
-import type { FrontendBrandingSettings, FrontendSettings } from "@tietokilta/ilmomasiina-models";
+import type { BrandingSettings, FrontendBrandingSettings, FrontendSettings } from "@tietokilta/ilmomasiina-models";
+import { apiUrl } from "../paths";
 
 /** Settings as configured by admins, with defaults resolved by the server. */
 export type SettingsState = {
   /** Saved settings from the server, or `null` until loaded. */
   settings: FrontendSettings | null;
   /** Unsaved branding being previewed by an admin, or `null` if not previewing. Takes precedence over `settings`. */
-  preview: FrontendBrandingSettings | null;
+  preview: BrandingSettings | null;
   /** Fetches the settings from the server. Throws on failure. */
   loadSettings: () => Promise<void>;
-  /** Replaces the settings, e.g. after an admin saves changes. */
-  setSettings: (settings: FrontendSettings) => void;
   /** Shows the given branding on the page without saving it. */
-  previewBranding: (preview: FrontendBrandingSettings | null) => void;
+  previewBranding: (preview: BrandingSettings | null) => void;
 };
-
-/** Selects the branding to show: the preview if active, otherwise the saved branding. */
-export const selectShownBranding = (state: SettingsState) => state.preview ?? state.settings?.branding ?? null;
 
 /** A separate small store for settings, so that the header doesn't depend on the main (admin) store. */
 export const useSettingsStore = create<SettingsState>()((set) => ({
@@ -29,7 +25,6 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
     const settings = await apiFetch<FrontendSettings>("settings");
     set({ settings });
   },
-  setSettings: (settings) => set({ settings }),
   previewBranding: (preview) => set({ preview }),
 }));
 
@@ -40,11 +35,21 @@ function useSettings(): FrontendSettings {
   return value;
 }
 
-/** Returns the branding to show on the page. */
+/** Returns the branding to show on the page: the preview if active, otherwise the saved branding. */
 export function useBranding(): FrontendBrandingSettings {
-  const value = useSettingsStore(selectShownBranding);
+  const value = useSettingsStore((state) => state.preview ?? state.settings?.branding);
   if (!value) throw new Error("Settings need to be loaded before rendering");
   return value;
+}
+
+/** Returns the URL of the logo to show: a data URL if previewing, otherwise the saved logo from
+ * the API, or null for no logo. */
+export function useLogoUrl(): string | null {
+  return useSettingsStore((state: SettingsState) => {
+    if (state.preview) return state.preview.logo;
+    const logoPath = state.settings?.logoPath;
+    return logoPath ? `${apiUrl}/${logoPath}` : null;
+  });
 }
 
 /** Default placeholder for login email fields, used when none is configured. */

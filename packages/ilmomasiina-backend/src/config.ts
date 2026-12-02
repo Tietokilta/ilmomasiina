@@ -99,6 +99,8 @@ const defaultSettings: SettingsUpdateBody = {
     subduedBgColor: null,
     logo: null,
     favicon: null,
+    faviconDark: null,
+    faviconVariant: "light",
   },
   timezone: envString("APP_TIMEZONE", "Europe/Helsinki"),
   defaultLanguage: envEnum("DEFAULT_LANGUAGE", knownLanguages, "fi"),

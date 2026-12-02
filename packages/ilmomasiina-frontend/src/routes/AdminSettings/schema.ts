@@ -38,6 +38,8 @@ export const brandingSchema: ZodType<BrandingSettings> = z.object({
   subduedBgColor: color,
   logo: image,
   favicon: image,
+  faviconDark: image,
+  faviconVariant: z.enum(["light", "dark"]),
 });
 
 export const settingsSchema: ZodType<SettingsUpdateBody> = z.object({

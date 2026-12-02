@@ -1,5 +1,5 @@
 import { ErrorCode } from "@tietokilta/ilmomasiina-models";
-import CustomError from "../../../util/customError";
+import CustomError from "./customError";
 
 export class InvalidTimezone extends CustomError {
   constructor(message: string) {
@@ -10,5 +10,12 @@ export class InvalidTimezone extends CustomError {
 export class InvalidLanguage extends CustomError {
   constructor(message: string) {
     super(400, ErrorCode.INVALID_LANGUAGE, message);
+  }
+}
+
+/** Thrown when an uploaded image can't be rendered, e.g. due to an unsupported format or SVG features. */
+export class InvalidImage extends CustomError {
+  constructor(message: string) {
+    super(400, ErrorCode.INVALID_IMAGE, message);
   }
 }

@@ -1,15 +1,12 @@
 import { useEffect } from "react";
 
-import { selectShownBranding, useSettingsStore } from "../modules/settings";
+import type { BrandingSettings } from "@tietokilta/ilmomasiina-models";
+import { useBranding, useSettingsStore } from "../modules/settings";
 import { computeThemeColorVariables, ThemeColorName } from "../utils/themeColor";
 
-/** Attribute marking the <link> element for a custom favicon. */
-const FAVICON_ATTRIBUTE = "data-ilmo-favicon";
 /** Attribute marking the <meta name="theme-color"> element we add. */
 const THEME_COLOR_ATTRIBUTE = "data-ilmo-theme-color";
 
-/** The icon <link> elements from index.html, removed from the DOM while a custom favicon is active. */
-let defaultIconLinks: HTMLLinkElement[] | null = null;
 const appliedColorVariables: Record<ThemeColorName, string[]> = {
   "primary": [],
   "brand": [],
@@ -50,34 +47,27 @@ function applyThemeColorMeta(brandColor: string | null) {
   }
 }
 
-function applyFavicon(favicon: string | null) {
-  const { head } = document;
-  if (defaultIconLinks === null) {
-    defaultIconLinks = Array.from(head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'));
-  }
-  for (const link of head.querySelectorAll(`link[${FAVICON_ATTRIBUTE}]`)) link.remove();
-  if (favicon) {
-    for (const link of defaultIconLinks) link.remove();
-    const link = document.createElement("link");
-    link.rel = "icon";
-    link.href = favicon;
-    link.setAttribute(FAVICON_ATTRIBUTE, "");
-    head.appendChild(link);
-  } else {
-    for (const link of defaultIconLinks) {
-      if (!link.isConnected) head.appendChild(link);
-    }
+/** Points the favicon links from index.html at the unsaved images while previewing, and back when done.
+ * The links are left alone if there is nothing to preview, which keeps showing the saved favicon.
+ */
+function applyFaviconPreview(preview: BrandingSettings | null) {
+  const light = preview && (preview.favicon ?? preview.logo);
+  const dark = preview && (preview.faviconDark ?? light);
+  for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
+    link.dataset.ilmoSavedHref ??= link.href;
+    link.href = (link.matches("[media*=dark]") ? dark : light) ?? link.dataset.ilmoSavedHref;
   }
 }
 
-/** Applies the parts of the branding that live outside React: the theme colors (as CSS variables), the favicon
- * and the document title. The branding itself is loaded in index.tsx before the app is rendered.
+/** Applies the parts of the branding that live outside React: the theme colors (as CSS variables), the document
+ * title and favicon previews. Saved favicons are linked in index.html. The branding itself is loaded in index.tsx
+ * before the app is rendered.
  */
 export default function ApplyBranding() {
-  const branding = useSettingsStore(selectShownBranding);
+  const branding = useBranding();
+  const preview = useSettingsStore((state) => state.preview);
 
   useEffect(() => {
-    if (!branding) return;
     applyThemeColor("brand", branding.brandColor);
     applyThemeColor("primary", branding.primaryColor ?? branding.brandColor);
     applyThemeColor("secondary", branding.secondaryColor);
@@ -88,9 +78,10 @@ export default function ApplyBranding() {
     applyThemeColor("subdued", branding.subduedColor);
     applyThemeColor("subdued-bg", branding.subduedBgColor);
     applyThemeColorMeta(branding.brandColor);
-    applyFavicon(branding.favicon);
     document.title = branding.headerTitle || defaultTitle;
   }, [branding]);
+
+  useEffect(() => applyFaviconPreview(preview), [preview]);
 
   return null;
 }

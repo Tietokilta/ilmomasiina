@@ -112,6 +112,7 @@ export enum ErrorCode {
   PAYMENT_RATE_LIMITED = "PaymentRateLimited",
   INVALID_TIMEZONE = "InvalidTimezone",
   INVALID_LANGUAGE = "InvalidLanguage",
+  INVALID_IMAGE = "InvalidImage",
 }
 
 export enum SignupFieldError {

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import i18n from "../../i18n";
-import { useBranding } from "../../modules/settings";
+import { useBranding, useLogoUrl } from "../../modules/settings";
 import paths from "../../paths";
 
 import "./Header.scss";
@@ -18,7 +18,8 @@ const Header = () => {
     i18n: { language },
     t,
   } = useTranslation();
-  const { headerTitle, headerTitleShort, logo } = useBranding();
+  const { headerTitle, headerTitleShort } = useBranding();
+  const logo = useLogoUrl();
 
   return (
     <Navbar>

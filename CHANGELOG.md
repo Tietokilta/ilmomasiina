@@ -11,6 +11,13 @@
 **Breaking changes:**
 
 - Removed support for MySQL databases; only PostgreSQL is supported from now on
+- The app can be customized at runtime on the new Settings page, **without rebuilding
+  or forking the frontend**: headers and footers, logo, favicons, theme colors, time zone, default language, iCal
+  calendar name
+  - `BRANDING_HEADER_*`, `BRANDING_FOOTER_*`, `BRANDING_LOGIN_*`, `APP_TIMEZONE`, `DEFAULT_LANGUAGE`, `CURRENCY` and
+    `FRONTENDS` are now read by the backend and imported to the database on first run
+  - The Settings page notes if these variables are still set, so they can be removed after first run
+  - Built-in Tietokilta branding is removed
 - Added payment support via Stripe
   - Paid signups cannot be edited or deleted by users after payment, unless the price does not change
   - Custom frontends should be updated to support payments if enabled
@@ -21,11 +28,6 @@
   environment variables. Use the new `FRONTENDS` system instead.
 - Empty question options are no longer allowed in the default language. (Breaking only for admin API users.)
 - **ilmomasiina-models**: Removed database models (moved to `ilmomasiina-backend`).
-- The app can be customized at runtime on the new Settings page, **without rebuilding
-  or forking the frontend**: headers and footers, logo, theme colors, time zone, default language, iCal calendar name
-  - `BRANDING_HEADER_*`, `BRANDING_FOOTER_*`, `BRANDING_LOGIN_*`, `APP_TIMEZONE`, `DEFAULT_LANGUAGE`, `CURRENCY` and
-    `FRONTENDS` are now read by the backend and imported to the database on first run
-  - The Settings page notes if these variables are still set, so they can be removed after first run
 
 **Features:**
 

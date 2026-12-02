@@ -6,8 +6,8 @@ import { useField } from "react-final-form";
 import { useTranslation } from "react-i18next";
 
 import FieldRow from "../../components/FieldRow";
+import { useFieldValue } from "../../utils/fieldHooks";
 import { isHexColor } from "../../utils/themeColor";
-import { useFieldValue } from "../Editor/components/hooks";
 
 /** Reads a compiled default color, exposed as a CSS variable in `styles/_branding.scss`. */
 function useDefaultColor(variable: string) {
@@ -60,7 +60,7 @@ export default function ColorField({ name, label, help, defaultVariable, inherit
           maxLength={7}
         />
         {value && (
-          <Button variant="secondary" size="sm" onClick={() => input.onChange("")}>
+          <Button variant="outline-danger" size="sm" onClick={() => input.onChange("")}>
             {t("adminSettings.branding.color.reset")}
           </Button>
         )}

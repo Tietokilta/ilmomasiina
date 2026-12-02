@@ -19,6 +19,7 @@ import inviteUser from "./admin/users/inviteUser";
 import listUsers from "./admin/users/listUsers";
 import resetPassword from "./admin/users/resetPassword";
 import { adminLogin, renewAdminToken, requireAdmin } from "./authentication/adminLogin";
+import { sendAppleTouchIcon, sendFaviconDark, sendFaviconIco, sendFaviconLight, sendLogo } from "./branding";
 import { getEventDetailsForAdmin, getEventDetailsForUser } from "./events/getEventDetails";
 import { getEventsListForAdmin, getEventsListForUser } from "./events/getEventsList";
 import { sendICalFeed } from "./ical";
@@ -225,7 +226,7 @@ async function setupAdminRoutes(fastifyInstance: FastifyInstance) {
       schema: {
         response: {
           ...errorResponses,
-          200: schema.adminSettingsResponse,
+          200: schema.adminSettings,
         },
       },
     },
@@ -235,13 +236,13 @@ async function setupAdminRoutes(fastifyInstance: FastifyInstance) {
   server.put<{ Body: schema.SettingsUpdateBody }>(
     "/settings",
     {
-      // Allow larger bodies than the default, as the body may contain a logo and a favicon.
+      // Allow larger bodies than the default, as the body may contain a logo and favicons.
       bodyLimit: 2 * 1024 * 1024, // 2MB
       schema: {
         body: schema.settingsUpdateBody,
         response: {
           ...errorResponses,
-          200: schema.adminSettingsResponse,
+          200: schema.adminSettings,
         },
       },
     },
@@ -509,6 +510,16 @@ async function setupPublicRoutes(fastifyInstance: FastifyInstance) {
     },
     getSettings,
   );
+
+  // Public routes for branding images
+  const imageRouteOptions = {
+    schema: { querystring: Type.Object({ v: Type.Optional(Type.String()) }) },
+  };
+  server.get("/branding/logo", imageRouteOptions, sendLogo);
+  server.get("/branding/favicon.ico", imageRouteOptions, sendFaviconIco);
+  server.get("/branding/favicon.png", imageRouteOptions, sendFaviconLight);
+  server.get("/branding/favicon-dark.png", imageRouteOptions, sendFaviconDark);
+  server.get("/branding/apple-touch-icon.png", imageRouteOptions, sendAppleTouchIcon);
 
   // Public route for initial admin user creation
   server.post<{ Body: schema.UserCreateSchema }>(

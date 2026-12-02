@@ -13,13 +13,13 @@ import {
   BrandingSettings,
   SettingsUpdateBody,
 } from "@tietokilta/ilmomasiina-models";
-import defaultLogo from "../../assets/logo.svg";
 import FieldRow from "../../components/FieldRow";
 import SelectBox, { SelectOptions } from "../../components/SelectBox";
 import { knownLanguages, TKey } from "../../i18n";
 import { defaultLoginPlaceholderEmail, useSettingsStore } from "../../modules/settings";
 import useStore from "../../modules/store";
 import convertZodError from "../../utils/convertZodError";
+import { useFieldValue } from "../../utils/fieldHooks";
 import useEvent from "../../utils/useEvent";
 import ColorField from "./ColorField";
 import ImageField, { formatMaxSize } from "./ImageField";
@@ -52,18 +52,87 @@ const PreviewBranding = ({ saved }: { saved: BrandingSettings }) => {
 
   useEffect(() => {
     // Revert invalid values to the saved branding.
-    const preview = { ...values.branding };
+    const preview: Record<string, unknown> = { ...values.branding };
     const errors = brandingSchema.safeParse(values.branding).error?.issues ?? [];
     for (const issue of errors) {
       const key = issue.path[0] as keyof BrandingSettings;
-      preview[key] = saved[key]!;
+      preview[key] = saved[key];
     }
-    previewBranding(preview);
+    // Apply the cleaned branding.
+    previewBranding(preview as BrandingSettings);
   }, [values.branding, saved, previewBranding]);
   // Stop previewing when leaving the page, reverting to the saved branding.
-  useEffect(() => previewBranding(null), [previewBranding]);
+  useEffect(() => () => previewBranding(null), [previewBranding]);
 
   return null;
+};
+
+/** Favicon sizes previewed at actual size, as shown in browser tabs. */
+const FAVICON_PREVIEW_SIZES = [32, 16];
+
+/** Supported image types for logos/favicons. */
+const IMAGE_TYPES = "image/png,image/jpeg,image/svg+xml,image/gif";
+
+/** Upload fields for the logo and favicons. Previews show the fallback images when unset. */
+const ImageFields = () => {
+  const { t } = useTranslation();
+  const brandColor = useFieldValue<string | null>("branding.brandColor");
+  const logo = useFieldValue<string | null>("branding.logo");
+  const favicon = useFieldValue<string | null>("branding.favicon");
+  const faviconDark = useFieldValue<string | null>("branding.faviconDark");
+
+  return (
+    <>
+      <ImageField
+        name="branding.logo"
+        label={t("adminSettings.branding.logo")}
+        help={t("adminSettings.branding.logo.help", { maxSize: formatMaxSize(BRANDING_LOGO_MAX_LENGTH) })}
+        accept={IMAGE_TYPES}
+        maxLength={BRANDING_LOGO_MAX_LENGTH}
+        previewColor={brandColor || "var(--ilmo-default-brand-color)"}
+      />
+      <ImageField
+        name="branding.favicon"
+        label={t("adminSettings.branding.favicon")}
+        help={t("adminSettings.branding.favicon.help", { maxSize: formatMaxSize(BRANDING_FAVICON_MAX_LENGTH) })}
+        accept={IMAGE_TYPES}
+        maxLength={BRANDING_FAVICON_MAX_LENGTH}
+        defaultPreview={logo}
+        previewSizes={FAVICON_PREVIEW_SIZES}
+        defaultLabel={logo ? t("adminSettings.branding.image.sameAsLogo") : t("adminSettings.branding.image.none")}
+      />
+      <ImageField
+        name="branding.faviconDark"
+        label={t("adminSettings.branding.faviconDark")}
+        help={t("adminSettings.branding.faviconDark.help", { maxSize: formatMaxSize(BRANDING_FAVICON_MAX_LENGTH) })}
+        accept={IMAGE_TYPES}
+        maxLength={BRANDING_FAVICON_MAX_LENGTH}
+        defaultPreview={favicon || logo}
+        defaultLabel={
+          favicon
+            ? t("adminSettings.branding.image.sameAsFavicon")
+            : logo
+              ? t("adminSettings.branding.image.sameAsLogo")
+              : t("adminSettings.branding.image.none")
+        }
+        previewTheme="dark"
+        previewSizes={FAVICON_PREVIEW_SIZES}
+      />
+      <FieldRow
+        name="branding.faviconVariant"
+        label={t("adminSettings.branding.faviconVariant")}
+        help={t("adminSettings.branding.faviconVariant.help")}
+        as={SelectBox}
+        // Without a dark mode favicon, both variants are the same, so show the light one.
+        disabled={!faviconDark}
+        config={{ format: (value: string) => (faviconDark ? value : "light") }}
+        options={[
+          ["light", t("adminSettings.branding.faviconVariant.light")],
+          ["dark", t("adminSettings.branding.faviconVariant.dark")],
+        ]}
+      />
+    </>
+  );
 };
 
 type Props = {
@@ -73,7 +142,7 @@ type Props = {
 
 const SettingsForm = ({ settings }: Props) => {
   const updateSettings = useStore((state) => state.adminSettings.updateSettings);
-  const setSettings = useSettingsStore((state) => state.setSettings);
+  const loadSettings = useSettingsStore((state) => state.loadSettings);
   const { t } = useTranslation();
 
   // The saved time zone may be an alias or otherwise missing from the browser's list (e.g. "UTC").
@@ -89,8 +158,9 @@ const SettingsForm = ({ settings }: Props) => {
 
   const onSubmit = useEvent(async (data: SettingsUpdateBody) => {
     try {
-      const saved = await updateSettings(data);
-      setSettings(saved);
+      await updateSettings(data);
+      // Reload the public settings store, which applies once the admin leaves the settings page.
+      await loadSettings();
       toast.success(t("adminSettings.branding.success"), { autoClose: 2000 });
     } catch (err) {
       toast.error(t(errorDesc<TKey>(err as ApiError, "adminSettings.branding.errors")), { autoClose: 5000 });
@@ -222,22 +292,7 @@ const SettingsForm = ({ settings }: Props) => {
           />
 
           <h2>{t("adminSettings.images.title")}</h2>
-          <ImageField
-            name="branding.logo"
-            label={t("adminSettings.branding.logo")}
-            help={t("adminSettings.branding.logo.help", { maxSize: formatMaxSize(BRANDING_LOGO_MAX_LENGTH) })}
-            accept="image/png,image/jpeg,image/svg+xml,image/gif,image/webp"
-            maxLength={BRANDING_LOGO_MAX_LENGTH}
-            defaultPreview={defaultLogo}
-          />
-          <ImageField
-            name="branding.favicon"
-            label={t("adminSettings.branding.favicon")}
-            help={t("adminSettings.branding.favicon.help", { maxSize: formatMaxSize(BRANDING_FAVICON_MAX_LENGTH) })}
-            accept="image/x-icon,image/vnd.microsoft.icon,image/png,image/svg+xml,.ico"
-            maxLength={BRANDING_FAVICON_MAX_LENGTH}
-            defaultPreview={`${PATH_PREFIX}/favicon-32x32.png`}
-          />
+          <ImageFields />
 
           <h2>{t("adminSettings.regional.title")}</h2>
           <FieldRow

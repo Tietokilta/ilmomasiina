@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 import SelectBox from "../../../components/SelectBox";
 import { EditorEvent } from "../../../modules/editor/types";
 import useStore from "../../../modules/store";
+import { useFieldValue } from "../../../utils/fieldHooks";
 import useEvent from "../../../utils/useEvent";
-import { useFieldValue } from "./hooks";
 
 type Props = {
   label?: string;

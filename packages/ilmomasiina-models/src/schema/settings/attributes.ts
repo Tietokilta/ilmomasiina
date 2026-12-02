@@ -8,8 +8,7 @@ export const BRANDING_LOGO_MAX_LENGTH = 1024 * 1024;
 export const BRANDING_FAVICON_MAX_LENGTH = 256 * 1024;
 
 /** Pattern for a base64 image data URL. */
-export const BRANDING_IMAGE_DATA_URL_PATTERN =
-  "^data:image/(png|jpeg|gif|webp|svg\\+xml|x-icon|vnd\\.microsoft\\.icon);base64,[A-Za-z0-9+/]+=*$";
+export const BRANDING_IMAGE_DATA_URL_PATTERN = "^data:image/(png|jpeg|gif|svg\\+xml);base64,[A-Za-z0-9+/]+=*$";
 
 /** Pattern for a hex color code, e.g. #0a0d10. */
 const hexColorPattern = "^#[0-9a-fA-F]{6}$";
@@ -62,13 +61,13 @@ const optionalImage = (description: string, maxLength: number) =>
       maxLength,
     }),
     {
-      description: `${description} as a base64 image data URL. null to use the built-in default.`,
+      description: `${description} as a base64 image data URL.`,
       default: null,
     },
   );
 
-/** Color and image settings. `null` means the built-in default compiled into the frontend. */
-export const brandingThemeSettings = Type.Object({
+/** Color settings. `null` means the built-in default compiled into the frontend. */
+export const brandingColors = Type.Object({
   brandColor: optionalColor("Brand color, used for the header"),
   primaryColor: optionalColor("Primary color, used for links and primary buttons. Defaults to the brand color"),
   secondaryColor: optionalColor("Secondary color, used for secondary buttons"),
@@ -78,7 +77,44 @@ export const brandingThemeSettings = Type.Object({
   dangerColor: optionalColor("Danger color, used for delete buttons, errors and closed signups"),
   subduedColor: optionalColor("Subdued text color, used for subheadings, help texts and the footer"),
   subduedBgColor: optionalColor("Subdued background color, used for the footer and boxes such as the signup box"),
-  logo: optionalImage("Header logo", BRANDING_LOGO_MAX_LENGTH),
-  favicon: optionalImage("Favicon", BRANDING_FAVICON_MAX_LENGTH),
-  // TODO: Dark mode for favicon and logo.
+});
+
+/** Uploaded images. Users get them via separate routes, so they are not included in the public settings. */
+export const brandingImages = Type.Object({
+  logo: optionalImage("Header logo. null for no logo", BRANDING_LOGO_MAX_LENGTH),
+  favicon: optionalImage("Favicon source image. null to use the logo", BRANDING_FAVICON_MAX_LENGTH),
+  faviconDark: optionalImage(
+    "Favicon source image for dark mode. null to use the light favicon",
+    BRANDING_FAVICON_MAX_LENGTH,
+  ),
+  faviconVariant: Type.Union([Type.Literal("light"), Type.Literal("dark")], {
+    description: "Which favicon variant is used for icons that can't depend on the color scheme.",
+    default: "light",
+  }),
+});
+
+/** Public URL of the logo. Derived from the logo by the server. */
+export const logoPath = Nullable(Type.String(), {
+  description: "Path of the header logo relative to the API root, versioned for caching. null for no logo.",
+  default: null,
+});
+
+export const timezone = Type.String({
+  minLength: 1,
+  maxLength: 64,
+  description: "IANA time zone used for displaying dates, e.g. Europe/Helsinki.",
+});
+
+export const defaultLanguage = Type.String({
+  minLength: 1,
+  maxLength: 8,
+  description: "Default language for new events, emails and the user interface, e.g. fi.",
+});
+
+export const currency = Type.String({
+  description: "ISO 4217 currency code used for payments. Only configurable via environment variables.",
+});
+
+export const frontendNames = Type.Array(Type.String(), {
+  description: "Names of the configured frontends. Only configurable via environment variables.",
 });

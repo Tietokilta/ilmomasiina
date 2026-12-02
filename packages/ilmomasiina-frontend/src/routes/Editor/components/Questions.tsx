@@ -15,8 +15,8 @@ import {
 import FieldRow from "../../../components/FieldRow";
 import SelectBox from "../../../components/SelectBox";
 import { EditorQuestion } from "../../../modules/editor/types";
+import { useFieldValue } from "../../../utils/fieldHooks";
 import useEvent from "../../../utils/useEvent";
-import { useFieldValue } from "./hooks";
 import LocalizedField from "./LocalizedField";
 import LocalizedFieldRow from "./LocalizedFieldRow";
 import PriceField, { priceFieldConfig } from "./PriceField";

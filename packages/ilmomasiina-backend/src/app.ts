@@ -19,6 +19,7 @@ import enforceHTTPS from "./enforceHTTPS";
 import setupDatabase from "./models";
 import setupRoutes from "./routes";
 import { isInitialSetupDone } from "./routes/admin/users/createInitialUser";
+import { sendAppleTouchIcon, sendFaviconIco } from "./routes/branding";
 
 // Disable type coercion for request bodies - we don't need it, and it breaks stuff like anyOf
 const bodyCompiler = new Ajv({
@@ -108,6 +109,9 @@ export default async function initApp(): Promise<FastifyInstance> {
         }
       },
     });
+    // Clients may request these from the site root regardless of the <link> tags in index.html.
+    server.get("/favicon.ico", sendFaviconIco);
+    server.get("/apple-touch-icon.png", sendAppleTouchIcon);
     server.get("*", (_req, reply) => {
       reply.sendFile("index.html");
     });

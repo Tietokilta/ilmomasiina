@@ -19,6 +19,8 @@ if (PATH_PREFIX.endsWith("/")) {
   process.exit(1);
 }
 
+const API_URL = process.env.API_URL || "";
+
 /** config.define takes literal JavaScript code to be search-and-replaced into the build.
  *
  * Therefore we need to quote string values, which is easiest done using JSON.stringify.
@@ -68,11 +70,19 @@ export default defineConfig(({ mode }) => ({
     SENTRY_DSN: process.env.SENTRY_DSN || "",
 
     PATH_PREFIX,
-    API_URL: process.env.API_URL || "",
+    API_URL,
   }),
 
   plugins: [
     react(),
+    {
+      // Points the icon links in index.html at the API. Must match `apiUrl` in src/paths.ts.
+      name: "ilmo-api-url",
+      transformIndexHtml: {
+        order: "pre",
+        handler: (html) => html.replaceAll("%ILMO_API_URL%", API_URL || `${PATH_PREFIX}/api`),
+      },
+    },
     checker({
       // We already do type checking & linting separately in CI
       enableBuild: false,

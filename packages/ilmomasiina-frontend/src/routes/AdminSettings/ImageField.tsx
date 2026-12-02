@@ -26,7 +26,7 @@ function readFileAsDataUrl(file: File) {
 }
 
 type Props = {
-  /** Form field name. The value is an image data URL, or null for the default image. */
+  /** Form field name. The value is an image data URL, or null for none. */
   name: string;
   label: ReactNode;
   help: ReactNode;
@@ -35,11 +35,30 @@ type Props = {
   /** Maximum data URL length, from `ilmomasiina-models`. */
   maxLength: number;
   /** Image to show as preview when no custom image is set. */
-  defaultPreview?: string;
+  defaultPreview?: string | null;
+  /** Text shown under the preview when no custom image is set. */
+  defaultLabel?: ReactNode;
+  /** Checkerboard background of the preview, matching where the image is shown. */
+  previewTheme?: "light" | "dark";
+  /** Solid background color of the preview, overriding `previewTheme`. */
+  previewColor?: string;
+  /** Additional preview sizes in pixels, shown at actual size next to the main preview. */
+  previewSizes?: number[];
 };
 
 /** A form field for uploading a small image, stored as a data URL. */
-export default function ImageField({ name, label, help, accept, maxLength, defaultPreview }: Props) {
+export default function ImageField({
+  name,
+  label,
+  help,
+  accept,
+  maxLength,
+  defaultPreview,
+  defaultLabel,
+  previewTheme = "light",
+  previewColor,
+  previewSizes = [],
+}: Props) {
   const { input } = useField<string | null>(name);
   const { t } = useTranslation();
 
@@ -69,17 +88,32 @@ export default function ImageField({ name, label, help, accept, maxLength, defau
   return (
     <FieldRow name={name} label={label} help={help}>
       <div className="ilmo--branding-image">
-        <div className="ilmo--branding-image-preview">
-          {preview ? <img src={preview} alt="" /> : <div />}
-          <span>
-            {input.value ? t("adminSettings.branding.image.custom") : t("adminSettings.branding.image.default")}
+        <div className={`ilmo--branding-image-preview ilmo--branding-image-preview-${previewTheme}`}>
+          <div className="ilmo--branding-image-boxes">
+            <div className="ilmo--branding-image-box" style={previewColor ? { background: previewColor } : undefined}>
+              {preview && <img src={preview} alt="" />}
+            </div>
+            {previewSizes.map((size) => (
+              <div
+                key={size}
+                className="ilmo--branding-image-box ilmo--branding-image-box-actual"
+                style={{ width: size, height: size }}
+              >
+                {preview && <img src={preview} alt="" />}
+              </div>
+            ))}
+          </div>
+          <span className={input.value ? "text-success" : ""}>
+            {input.value
+              ? t("adminSettings.branding.image.custom")
+              : (defaultLabel ?? t("adminSettings.branding.image.none"))}
           </span>
         </div>
         <div className="ilmo--branding-image-controls">
           <FormControl type="file" accept={accept} onChange={onFileChange} />
           {input.value && (
             <div>
-              <Button variant="outline-secondary" size="sm" onClick={() => input.onChange(null)}>
+              <Button variant="outline-danger" size="sm" onClick={() => input.onChange(null)}>
                 {t("adminSettings.branding.image.remove")}
               </Button>
             </div>

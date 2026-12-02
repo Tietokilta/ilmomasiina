@@ -1,30 +1,35 @@
 import { Static, Type } from "typebox";
 
-import { brandingSettings, frontendBrandingSettings } from "../branding";
+import {
+  backendBrandingTexts,
+  brandingColors,
+  brandingImages,
+  currency,
+  defaultLanguage,
+  frontendBrandingTexts,
+  frontendNames,
+  logoPath,
+  timezone,
+} from "./attributes";
 
-const timezone = Type.String({
-  minLength: 1,
-  maxLength: 64,
-  description: "IANA time zone used for displaying dates, e.g. Europe/Helsinki.",
-});
+export { BRANDING_FAVICON_MAX_LENGTH, BRANDING_IMAGE_DATA_URL_PATTERN, BRANDING_LOGO_MAX_LENGTH } from "./attributes";
 
-const defaultLanguage = Type.String({
-  minLength: 1,
-  maxLength: 8,
-  description: "Default language for new events, emails and the user interface, e.g. fi.",
-});
+/** Branding settings visible to the frontend. */
+export const frontendBrandingSettings = Type.Interface([frontendBrandingTexts, brandingColors], {});
 
-const currency = Type.String({
-  description: "ISO 4217 currency code used for payments. Only configurable via environment variables.",
-});
+/** Editable branding settings. */
+export const brandingSettings = Type.Interface(
+  [frontendBrandingTexts, backendBrandingTexts, brandingColors, brandingImages],
+  {},
+);
 
-const frontendNames = Type.Array(Type.String(), {
-  description: "Names of the configured frontends. Only configurable via environment variables.",
-});
+/** All editable branding keys. */
+export const brandingKeys = Object.keys(brandingSettings.properties) as (keyof BrandingSettings)[];
 
 /** Settings visible to all users. */
 export const frontendSettings = Type.Object({
   branding: frontendBrandingSettings,
+  logoPath,
   timezone,
   defaultLanguage,
   currency,
@@ -32,7 +37,7 @@ export const frontendSettings = Type.Object({
 });
 
 /** Response schema for fetching settings as an admin. */
-export const adminSettingsResponse = Type.Object({
+export const adminSettings = Type.Object({
   branding: brandingSettings,
   timezone,
   defaultLanguage,
@@ -50,9 +55,13 @@ export const settingsUpdateBody = Type.Object({
   defaultLanguage,
 });
 
+/** Branding settings visible to the frontend. */
+export type FrontendBrandingSettings = Static<typeof frontendBrandingSettings>;
+/** Editable branding settings, as stored. `null` always means "use the default". */
+export type BrandingSettings = Static<typeof brandingSettings>;
 /** Settings visible to all users. */
 export type FrontendSettings = Static<typeof frontendSettings>;
 /** Response schema for fetching or updating settings as an admin. */
-export type AdminSettings = Static<typeof adminSettingsResponse>;
+export type AdminSettings = Static<typeof adminSettings>;
 /** Request body for updating settings. Only includes editable settings. */
 export type SettingsUpdateBody = Static<typeof settingsUpdateBody>;

@@ -5,7 +5,7 @@ import { UseFieldConfig } from "react-final-form";
 import { useTranslation } from "react-i18next";
 
 import FieldRow from "../../../components/FieldRow";
-import { useFieldValue } from "./hooks";
+import { useFieldValue } from "../../../utils/fieldHooks";
 import LanguageSelect from "./LanguageSelect";
 import Quotas from "./Quotas";
 

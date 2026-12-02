@@ -17,7 +17,7 @@ export type AdminSettingsSlice = AdminSettingsState & {
   resetState: () => void;
   getSettings: () => Promise<void>;
   /** Saves the settings and returns the saved settings.
-   * The caller is responsible for applying them to the settings store.
+   * The caller is responsible for reloading the public settings store.
    */
   updateSettings: (data: SettingsUpdateBody) => Promise<AdminSettings>;
 };
