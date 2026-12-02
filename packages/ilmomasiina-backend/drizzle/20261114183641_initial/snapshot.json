@@ -1,6 +1,6 @@
 {
   "type": "base",
-  "version": "9",
+  "version": "10",
   "dialect": "postgres",
   "id": "50e99cfa-74a3-4b25-886e-34ec9dddc26a",
   "prevIds": [
@@ -474,6 +474,25 @@
         "n|col|public.signup.quotaId",
         "n|col|public.quota.id",
         "e|uniqueness|public.quota.id"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "setting"
+      ],
+      "writes": [
+        "s|tbl|public.setting",
+        "n|tbl|public.setting",
+        "e|tbl|public.setting",
+        "n|rel|public.setting",
+        "n|type|public.setting",
+        "n|rel|public.setting_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
       ]
     }
   ],
@@ -1899,7 +1918,6 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
       "entityType": "indexes"
     },
     {
@@ -1920,7 +1938,6 @@
       "where": "\"status\" IN ('creating', 'pending', 'paid')",
       "with": "",
       "method": "btree",
-      "concurrently": false,
       "entityType": "indexes"
     },
     {
@@ -1948,7 +1965,6 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
       "entityType": "indexes"
     },
     {
@@ -1990,7 +2006,6 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
       "entityType": "indexes"
     },
     {
@@ -2221,6 +2236,48 @@
       "name": "payment_status_completedAt_ck",
       "value": "(\"status\" IN ('paid', 'refunded') AND \"completedAt\" IS NOT NULL) OR (\"status\" NOT IN ('paid', 'refunded') AND \"completedAt\" IS NULL)",
       "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "name": "setting",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "table": "setting",
+      "name": "key",
+      "type": "varchar(64)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "setting",
+      "name": "value",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "setting",
+      "name": "setting_pkey",
+      "columns": [
+        "key"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
     }
   ]
 }
