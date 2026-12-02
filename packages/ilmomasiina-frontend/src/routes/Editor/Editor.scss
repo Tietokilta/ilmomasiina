@@ -186,3 +186,34 @@
     max-width: 100% !important;
   }
 }
+
+// Bootstrap's invalid icon would be centered vertically over the editor; the red border is enough.
+.markdown-editor.form-control.is-invalid {
+  background-image: none;
+}
+
+// Roughly the height of the previous 8-row textarea.
+.markdown-editor--content {
+  min-height: 12rem;
+}
+
+// Stack the placeholder on top of the editor in the same grid cell, so the editor grows to fit it.
+.markdown-editor--area {
+  display: grid;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+
+  .mdxeditor-contenteditable-wrapper,
+  .markdown-editor--content {
+    height: 100%;
+  }
+}
+
+.markdown-editor--placeholder {
+  padding: var(--spacing-3);
+  color: var(--baseSolid);
+  pointer-events: none;
+  user-select: none;
+}
