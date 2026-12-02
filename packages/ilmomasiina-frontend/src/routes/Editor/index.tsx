@@ -66,4 +66,9 @@ const Editor = ({ copy = false }: Props) => {
   return <EditForm />;
 };
 
-export default requireAuth(Editor);
+const AuthedEditor = requireAuth(Editor);
+
+/** Route component for creating a copy of an existing event. */
+export const Copy = () => <AuthedEditor copy />;
+
+export default AuthedEditor;
