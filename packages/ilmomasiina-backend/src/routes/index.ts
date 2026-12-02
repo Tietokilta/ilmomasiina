@@ -461,7 +461,15 @@ async function setupPublicRoutes(fastifyInstance: FastifyInstance) {
   );
 
   // Public route for iCal feed
-  server.get("/ical", {}, sendICalFeed);
+  server.get<{ Querystring: schema.ICalQuery }>(
+    "/ical",
+    {
+      schema: {
+        querystring: schema.icalQuery,
+      },
+    },
+    sendICalFeed,
+  );
 
   // Public route for initial admin user creation
   server.post<{ Body: schema.UserCreateSchema }>(
