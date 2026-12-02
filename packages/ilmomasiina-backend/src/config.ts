@@ -74,12 +74,6 @@ const settingsEnvVariables: [FlatSettingsKey, string][] = [
   ["defaultLanguage", "DEFAULT_LANGUAGE"],
 ];
 
-// Clear unused build args from the environment, set to __UNSET__ by the Dockerfile.
-for (const [, name] of settingsEnvVariables) {
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-  if (process.env[name] === "__UNSET__") delete process.env[name];
-}
-
 // Initial settings saved in the database if there are none saved.
 const defaultSettings: SettingsUpdateBody = {
   branding: {

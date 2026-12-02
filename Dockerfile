@@ -64,25 +64,6 @@ COPY --from=builder /opt/ilmomasiina/packages/ilmomasiina-backend/dist /opt/ilmo
 # Copy built frontend from build stage
 COPY --from=builder /opt/ilmomasiina/packages/ilmomasiina-frontend/build /opt/ilmomasiina/frontend
 
-# These options were passed at build time for previous versions.
-# For backwards compatibility, allow passing them for the backend to use as defaults.
-ARG BRANDING_HEADER_TITLE_TEXT
-ARG BRANDING_HEADER_TITLE_TEXT_SHORT
-ARG BRANDING_FOOTER_GDPR_TEXT
-ARG BRANDING_FOOTER_GDPR_LINK
-ARG BRANDING_FOOTER_HOME_TEXT
-ARG BRANDING_FOOTER_HOME_LINK
-ARG BRANDING_LOGIN_PLACEHOLDER_EMAIL
-
-# Use a placeholder to distinguish empty from unused.
-ENV BRANDING_HEADER_TITLE_TEXT=${BRANDING_HEADER_TITLE_TEXT-__UNSET__}
-ENV BRANDING_HEADER_TITLE_TEXT_SHORT=${BRANDING_HEADER_TITLE_TEXT_SHORT-__UNSET__}
-ENV BRANDING_FOOTER_GDPR_TEXT=${BRANDING_FOOTER_GDPR_TEXT-__UNSET__}
-ENV BRANDING_FOOTER_GDPR_LINK=${BRANDING_FOOTER_GDPR_LINK-__UNSET__}
-ENV BRANDING_FOOTER_HOME_TEXT=${BRANDING_FOOTER_HOME_TEXT-__UNSET__}
-ENV BRANDING_FOOTER_HOME_LINK=${BRANDING_FOOTER_HOME_LINK-__UNSET__}
-ENV BRANDING_LOGIN_PLACEHOLDER_EMAIL=${BRANDING_LOGIN_PLACEHOLDER_EMAIL-__UNSET__}
-
 # Create user for running
 RUN adduser -D -h /opt/ilmomasiina ilmomasiina
 USER ilmomasiina
