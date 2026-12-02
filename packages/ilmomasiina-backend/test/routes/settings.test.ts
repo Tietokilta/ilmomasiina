@@ -172,6 +172,21 @@ describe("GET /api/settings", () => {
     );
   });
 
+  test("supports conditional requests", async () => {
+    const [, first] = await fetchSettings();
+    const etag = first.headers.etag!;
+    expect(etag).toBeTruthy();
+    expect(first.headers["cache-control"]).toBe("no-cache");
+
+    const unchanged = await server.inject({ method: "GET", url: "/api/settings", headers: { "if-none-match": etag } });
+    expect(unchanged.statusCode).toBe(304);
+
+    await updateBranding({ ...emptyBrandingSettings, headerTitle: "Changed" });
+    const [data, changed] = await fetchSettings();
+    expect(changed.headers.etag).not.toBe(etag);
+    expect(data.branding.headerTitle).toBe("Changed");
+  });
+
   test("keeps customized settings on restart", async () => {
     await updateSettings({ branding: customBranding, ...defaultGeneral });
     await Setting.createDefaults();

@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,400i,600,800" rel="stylesheet">
 
+    <!-- Start loading the settings in parallel with the bundle. Must match the request in modules/settings.ts. -->
+    <link rel="preload" href="%ILMO_API_URL%/settings" as="fetch" crossorigin>
     <link rel="icon" sizes="32x32" href="%ILMO_API_URL%/branding/favicon.png" media="(prefers-color-scheme: light)">
     <link rel="icon" sizes="32x32" href="%ILMO_API_URL%/branding/favicon-dark.png" media="(prefers-color-scheme: dark)">
     <link rel="apple-touch-icon" sizes="180x180" href="%ILMO_API_URL%/branding/apple-touch-icon.png">

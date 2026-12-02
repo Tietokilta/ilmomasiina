@@ -2,13 +2,7 @@ import { FastifyReply, FastifyRequest } from "fastify";
 
 import { DecodedImages, getStoredSettings } from "../../settings";
 import type { DecodedDataUrl } from "../../util/dataUrl";
-
-/** Checks an If-None-Match header against an ETag. The header may list several ETags, possibly weak. */
-function matchesEtag(header: string | undefined, etag: string) {
-  return (
-    !!header && header.split(",").some((value) => value.trim().replace(/^W\//, "") === etag || value.trim() === "*")
-  );
-}
+import { matchesEtag } from "../../util/etag";
 
 function sendImage(
   request: FastifyRequest<{ Querystring: { v?: string } }>,

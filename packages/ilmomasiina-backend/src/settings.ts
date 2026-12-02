@@ -3,6 +3,7 @@ import config from "./config";
 import { Setting } from "./models/setting";
 import createCache from "./util/cache";
 import { DecodedDataUrl, decodeOptionalDataUrl } from "./util/dataUrl";
+import { computeEtag } from "./util/etag";
 
 /** Stored images served by the backend, decoded for serving. */
 export interface DecodedImages {
@@ -19,6 +20,8 @@ export interface DecodedImages {
 export type LoadedSettings = AdminSettings &
   FrontendSettings & {
     images: DecodedImages;
+    /** ETag of the settings, for conditional requests. */
+    etag: string;
   };
 
 /** Loads all stored settings. Updates must call `invalidate()` after committing. */
@@ -29,7 +32,7 @@ export const getStoredSettings = createCache({
     const stored = await Setting.getStored();
     const { ico, light, dark, appleTouch } = stored.generatedIcons;
     const faviconLight = decodeOptionalDataUrl(light);
-    return {
+    const settings = {
       ...stored,
 
       // Add env-only settings.
@@ -37,6 +40,11 @@ export const getStoredSettings = createCache({
       // List the default frontend first, as it is the default choice in the editor.
       frontendNames: ["default", ...Object.keys(config.frontends).filter((name) => name !== "default")],
       hasEnvVariables: config.hasSettingsEnvVariables,
+    };
+    return {
+      ...settings,
+      // Covers all fields of both the admin and public responses.
+      etag: computeEtag(JSON.stringify(settings)),
 
       // Decode the stored images for serving.
       images: {
