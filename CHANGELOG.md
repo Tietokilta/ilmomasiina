@@ -11,11 +11,10 @@
 **Breaking changes:**
 
 - Removed support for MySQL databases; only PostgreSQL is supported from now on
-- The app can be customized at runtime on the new Settings page, **without rebuilding
-  or forking the frontend**: headers and footers, logo, favicons, theme colors, time zone, default language, iCal
-  calendar name
-  - `BRANDING_HEADER_*`, `BRANDING_FOOTER_*`, `BRANDING_LOGIN_*`, `APP_TIMEZONE`, `DEFAULT_LANGUAGE`, `CURRENCY` and
-    `FRONTENDS` are now read by the backend and imported to the database on first run
+- The app can be customized at runtime on the new Settings page, **without rebuilding or forking the frontend**:
+  headers and footers, logo, favicons, theme colors, time zone, default language, iCal calendar name
+  - `BRANDING_*`, `APP_TIMEZONE`, and `DEFAULT_LANGUAGE` are now read by the backend and imported to the database
+    on first run
   - Admins are redirected to the Settings page to check the settings once after the migration
   - The Settings page warns if these variables are still set; please remove them after the first run
   - Built-in Tietokilta branding is removed
@@ -25,8 +24,8 @@
   - New error codes and locale strings related to payments
 - Removed support for the `EMAIL_BASE_URL` environment variable. Use `BASE_URL` and/or `FRONTENDS` instead.
 - Removed support for the `MAIL_DEFAULT_LANG` environment variable. Use `DEFAULT_LANGUAGE` instead.
-- Removed support for the `EVENT_DETAILS_URL`, `EDIT_SIGNUP_URL` and `ADMIN_URL`
-  environment variables. Use the new `FRONTENDS` system instead.
+- Removed support for the `EVENT_DETAILS_URL`, `EDIT_SIGNUP_URL` and `ADMIN_URL` environment variables.
+  Use the new `FRONTENDS` system instead.
 - Empty question options are no longer allowed in the default language. (Breaking only for admin API users.)
 - **ilmomasiina-models**: Removed database models (moved to `ilmomasiina-backend`).
 

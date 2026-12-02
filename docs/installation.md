@@ -12,22 +12,20 @@ both for [production](#production) and [development](#development).
 
 > [!IMPORTANT]
 > **Branding no longer requires a custom container!** Starting with Ilmomasiina 3.0,
-> most settings are customizable on the Settings page of the admin UI. The `BRANDING_*` variables are
-> only used as defaults by the backend and have no effect once imported to the database on first run.
+> most settings are customizable on the Settings page of the admin UI. The `BRANDING_*`, `APP_TIMEZONE`,
+> and `DEFAULT_LANGUAGE` variables are only used as defaults by the backend and have no effect once imported
+> to the database on first run.
 
 The following customizations still require pre-build modifications and/or building a custom Docker image
 (if using Docker):
 
 | What to customize | Where |
 |-|-|
-| Hosting in a subfolder instead of directly at `https://ilmo.your.domain/` | build args |
+| Hosting in a subfolder instead of directly at `https://ilmo.your.domain/` | build args (`PATH_PREFIX`) |
 | Translations | `packages/ilmomasiina-*/src/locales/*.json` |
-| Timezone | build args (TODO) |
-| Default language | build args (TODO) |
-| Payment currency | build args (TODO) |
 
 How build arguments are passed depends on your build method.
-See [hacking.md](./hacking.md#building-docker-images) for further instructions.
+See [hacking.md](./hacking.md#building-docker-images) for further instructions if you need to change these.
 
 ## Production
 

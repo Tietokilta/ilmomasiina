@@ -21,8 +21,9 @@ You can also implement a fully custom API client by only importing the API model
 
 > [!IMPORTANT]
 > **If you only wish to change colors, images and texts, do not fork our repo!** Starting with Ilmomasiina 3.0,
-> these are all customizable on the Settings page of the admin UI. The `BRANDING_*` variables are
-> only used as defaults by the backend and have no effect once imported to the database on first run.
+> these are all customizable on the Settings page of the admin UI. The `BRANDING_*`, `APP_TIMEZONE`,
+> and `DEFAULT_LANGUAGE` variables are only used as defaults by the backend and have no effect once imported
+> to the database on first run.
 
 Ilmomasiina is open source, and you can of course customize anything you want by forking the repository
 and building your own version.
