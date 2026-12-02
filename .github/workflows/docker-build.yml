@@ -44,7 +44,7 @@ jobs:
     if: github.ref_type == 'tag'
     steps:
       - name: Check out the repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       - name: Check package.json versions against tag
         run: |
@@ -73,13 +73,13 @@ jobs:
     # if: github.repository == 'Tietokilta/ilmomasiina' && github.ref == 'refs/heads/dev'
     steps:
       - name: Check out the repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        uses: docker/setup-buildx-action@v4.4.1
 
       - name: Login to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
@@ -87,7 +87,7 @@ jobs:
 
       - name: Generate Docker metadata
         id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        uses: docker/metadata-action@v6.2.0
         with:
           images: ${{ env.docker_tag }}
           tags: |
@@ -101,7 +101,7 @@ jobs:
         run: echo "version=$(git describe --always --tags)" >> "$GITHUB_OUTPUT"
 
       - name: Push to GitHub Packages
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           push: true
@@ -136,13 +136,13 @@ jobs:
       contents: read
     steps:
       - name: Login via Azure CLI
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        uses: azure/login@v3.1.0
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - uses: azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
+      - uses: azure/webapps-deploy@v3.0.8
         with:
           app-name: tik-ilmo-prod-app
           images: "${{ env.docker_tag }}:${{ needs.docker.outputs.tag }}"
@@ -185,13 +185,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       - name: Install pnpm via corepack
         run: corepack enable
 
       - name: Setup Node.js for NPM
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@v7.1.0
         with:
           registry-url: "https://registry.npmjs.org"
           node-version-file: ".nvmrc"
@@ -226,7 +226,7 @@ jobs:
           pnpm publish --filter @tietokilta/ilmomasiina-client --no-git-checks --access public --tag "${{ steps.npm-tag.outputs.tag }}"
 
       - name: Setup Node.js for GitHub Packages
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@v7.1.0
         with:
           registry-url: "https://npm.pkg.github.com"
 

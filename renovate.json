@@ -1,9 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "extends": ["config:recommended"],
   "timezone": "Europe/Helsinki",
   "schedule": ["before 6am on monday"],
-  "description": "Only GitHub Actions for now: keeps the workflow actions pinned to commit SHAs and current. npm and Docker dependencies are updated by hand.",
+  "description": "Only GitHub Actions for now: keeps the workflow actions and .github/workflows/actions.lock current. npm and Docker dependencies are updated by hand.",
   "enabledManagers": ["github-actions"],
   "packageRules": [
     {
