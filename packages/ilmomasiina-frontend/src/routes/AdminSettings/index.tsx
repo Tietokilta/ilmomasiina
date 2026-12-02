@@ -9,6 +9,7 @@ import requireAuth from "../../containers/requireAuth";
 import type { TKey } from "../../i18n";
 import useStore from "../../modules/store";
 import paths from "../../paths";
+import useBrandedDocumentTitle from "../../utils/useBrandedDocumentTitle";
 import SettingsForm from "./SettingsForm";
 
 import "./AdminSettings.scss";
@@ -16,6 +17,8 @@ import "./AdminSettings.scss";
 const AdminSettings = () => {
   const { settings, loadError, getSettings, resetState } = useStore((state) => state.adminSettings);
   const { t } = useTranslation();
+
+  useBrandedDocumentTitle(t("adminSettings.title"));
 
   useEffect(() => {
     void getSettings();

@@ -5,7 +5,7 @@ import { I18nextProvider } from "react-i18next";
 import inline from "web-resource-inliner";
 
 import config from "../config";
-import i18n from "../i18n";
+import i18n, { isKnownLanguage } from "../i18n";
 import { getBranding, getDefaultLanguage } from "../settings";
 import Layout from "./components/Layout";
 import mailTransporter from "./config";
@@ -51,7 +51,7 @@ async function renderEmail(element: ReactElement, language: string): Promise<str
 }
 
 export async function getLanguage(language: string | null): Promise<string> {
-  return language || getDefaultLanguage();
+  return isKnownLanguage(language) ? language : getDefaultLanguage();
 }
 
 const EmailService = {

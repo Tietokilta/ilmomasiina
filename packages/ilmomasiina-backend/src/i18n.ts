@@ -13,8 +13,8 @@ export type KnownLanguage = keyof typeof resources;
 export const knownLanguages = Object.keys(resources) as KnownLanguage[];
 
 /** Checks that a language has translations available. */
-export function isKnownLanguage(language: string): boolean {
-  return (knownLanguages as string[]).includes(language);
+export function isKnownLanguage(language: string | null): language is KnownLanguage {
+  return (knownLanguages as unknown[]).includes(language);
 }
 
 export { resources as i18nResources };

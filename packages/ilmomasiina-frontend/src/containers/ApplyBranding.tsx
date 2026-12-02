@@ -18,7 +18,9 @@ const appliedColorVariables: Record<ThemeColorName, string[]> = {
   "subdued": [],
   "subdued-bg": [],
 };
-const defaultTitle = document.title;
+
+/** The icon <link> elements from index.html, removed from the DOM while a favicon is previewed. */
+let defaultIconLinks: HTMLLinkElement[] | null = null;
 
 /** Applies a theme color by overriding its CSS variables on <html>, or removes the overrides if `color` is
  * null, returning to the compiled defaults declared in `styles/_branding.scss`.
@@ -47,15 +49,32 @@ function applyThemeColorMeta(brandColor: string | null) {
   }
 }
 
-/** Points the favicon links from index.html at the unsaved images while previewing, and back when done.
- * The links are left alone if there is nothing to preview, which keeps showing the saved favicon.
+/** Replaces the favicon links from index.html with the unsaved images while previewing, and back when done.
+ * Links are removed if the corresponding favicon is.
  */
 function applyFaviconPreview(preview: BrandingSettings | null) {
-  const light = preview && (preview.favicon ?? preview.logo);
-  const dark = preview && (preview.faviconDark ?? light);
-  for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
-    link.dataset.ilmoSavedHref ??= link.href;
-    link.href = (link.matches("[media*=dark]") ? dark : light) ?? link.dataset.ilmoSavedHref;
+  if (defaultIconLinks === null) {
+    defaultIconLinks = Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'));
+  }
+
+  for (const link of document.head.querySelectorAll('link[rel~="icon"]')) link.remove();
+  if (preview) {
+    const light = preview.favicon ?? preview.logo;
+    const dark = preview.faviconDark ?? light;
+    for (const [color, favicon] of [
+      ["light", light],
+      ["dark", dark],
+    ] as const) {
+      if (favicon) {
+        const link = document.createElement("link");
+        link.rel = "icon";
+        link.href = favicon;
+        link.media = `(prefers-color-scheme: ${color})`;
+        document.head.appendChild(link);
+      }
+    }
+  } else {
+    for (const link of defaultIconLinks) document.head.appendChild(link);
   }
 }
 
@@ -78,7 +97,6 @@ export default function ApplyBranding() {
     applyThemeColor("subdued", branding.subduedColor);
     applyThemeColor("subdued-bg", branding.subduedBgColor);
     applyThemeColorMeta(branding.brandColor);
-    document.title = branding.headerTitle || defaultTitle;
   }, [branding]);
 
   useEffect(() => applyFaviconPreview(preview), [preview]);

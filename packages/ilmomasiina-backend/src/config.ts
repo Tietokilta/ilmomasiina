@@ -58,10 +58,33 @@ if (process.env.MAIL_DEFAULT_LANG) {
 
 const baseUrl = envString("BASE_URL");
 
+// Determine which environment variables from above are still set.
+const settingsEnvVariables: [FlatSettingsKey, string][] = [
+  ["headerTitle", "BRANDING_HEADER_TITLE_TEXT"],
+  ["headerTitleShort", "BRANDING_HEADER_TITLE_TEXT_SHORT"],
+  ["footerGdprText", "BRANDING_FOOTER_GDPR_TEXT"],
+  ["footerGdprLink", "BRANDING_FOOTER_GDPR_LINK"],
+  ["footerHomeText", "BRANDING_FOOTER_HOME_TEXT"],
+  ["footerHomeLink", "BRANDING_FOOTER_HOME_LINK"],
+  ["loginPlaceholderEmail", "BRANDING_LOGIN_PLACEHOLDER_EMAIL"],
+  ["mailFooterText", "BRANDING_MAIL_FOOTER_TEXT"],
+  ["mailFooterLink", "BRANDING_MAIL_FOOTER_LINK"],
+  ["icalCalendarName", "BRANDING_ICAL_CALENDAR_NAME"],
+  ["timezone", "APP_TIMEZONE"],
+  ["defaultLanguage", "DEFAULT_LANGUAGE"],
+];
+
+// Clear unused build args from the environment, set to __UNSET__ by the Dockerfile.
+for (const [, name] of settingsEnvVariables) {
+  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+  if (process.env[name] === "__UNSET__") delete process.env[name];
+}
+
 // Initial settings saved in the database if there are none saved.
 const defaultSettings: SettingsUpdateBody = {
   branding: {
-    headerTitle: envString("BRANDING_HEADER_TITLE_TEXT", "Ilmomasiina"),
+    // headerTitle requires a nonempty string, so avoid failing at startup if set to empty.
+    headerTitle: envString("BRANDING_HEADER_TITLE_TEXT", "") || "Ilmomasiina",
     headerTitleShort: envString("BRANDING_HEADER_TITLE_TEXT_SHORT", ""),
     footerGdprText: envString("BRANDING_FOOTER_GDPR_TEXT", ""),
     footerGdprLink: envString("BRANDING_FOOTER_GDPR_LINK", ""),
@@ -88,22 +111,6 @@ const defaultSettings: SettingsUpdateBody = {
   timezone: envString("APP_TIMEZONE", "Europe/Helsinki"),
   defaultLanguage: envEnum("DEFAULT_LANGUAGE", knownLanguages, "fi"),
 };
-
-// Determine which environment variables from above are still set.
-const settingsEnvVariables: [FlatSettingsKey, string][] = [
-  ["headerTitle", "BRANDING_HEADER_TITLE_TEXT"],
-  ["headerTitleShort", "BRANDING_HEADER_TITLE_TEXT_SHORT"],
-  ["footerGdprText", "BRANDING_FOOTER_GDPR_TEXT"],
-  ["footerGdprLink", "BRANDING_FOOTER_GDPR_LINK"],
-  ["footerHomeText", "BRANDING_FOOTER_HOME_TEXT"],
-  ["footerHomeLink", "BRANDING_FOOTER_HOME_LINK"],
-  ["loginPlaceholderEmail", "BRANDING_LOGIN_PLACEHOLDER_EMAIL"],
-  ["mailFooterText", "BRANDING_MAIL_FOOTER_TEXT"],
-  ["mailFooterLink", "BRANDING_MAIL_FOOTER_LINK"],
-  ["icalCalendarName", "BRANDING_ICAL_CALENDAR_NAME"],
-  ["timezone", "APP_TIMEZONE"],
-  ["defaultLanguage", "DEFAULT_LANGUAGE"],
-];
 
 // Fill in default values in frontend config
 const baseFrontends = envJson("FRONTENDS", frontendsSchema, {});
