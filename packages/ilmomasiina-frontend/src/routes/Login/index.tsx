@@ -7,10 +7,10 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { errorDesc } from "@tietokilta/ilmomasiina-client";
-import branding from "../../branding";
 import FieldFormGroup from "../../components/FieldFormGroup";
 import type { TKey } from "../../i18n";
 import { loginToast } from "../../modules/auth";
+import { useLoginPlaceholderEmail } from "../../modules/settings";
 import useStore from "../../modules/store";
 import paths from "../../paths";
 import useBrandedDocumentTitle from "../../utils/useBrandedDocumentTitle";
@@ -32,6 +32,8 @@ const Login = () => {
   const { login } = useStore((state) => state.auth);
   const navigate = useNavigate();
   const { t } = useTranslation();
+
+  const placeholderEmail = useLoginPlaceholderEmail();
 
   useBrandedDocumentTitle(t("login.title"));
 
@@ -60,7 +62,7 @@ const Login = () => {
                   {...input}
                   type="email"
                   required
-                  placeholder={branding.loginPlaceholderEmail}
+                  placeholder={placeholderEmail}
                   isInvalid={touched && !!error}
                 />
               )}
@@ -76,7 +78,7 @@ const Login = () => {
                 />
               )}
             </FieldFormGroup>
-            <Button type="submit" variant="secondary" disabled={submitting}>
+            <Button type="submit" variant="primary" disabled={submitting}>
               {t("login.submit")}
             </Button>
           </BsForm>

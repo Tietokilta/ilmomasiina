@@ -11,6 +11,7 @@ import migrations from "./migrations";
 import setupPaymentModel, { Payment } from "./payment";
 import setupQuestionModel, { Question } from "./question";
 import setupQuotaModel, { Quota } from "./quota";
+import setupSettingModel, { Setting } from "./setting";
 import setupSignupModel, { Signup } from "./signup";
 import setupUserModel from "./user";
 
@@ -72,6 +73,7 @@ export default async function setupDatabase() {
   setupAnswerModel(sequelize);
   setupUserModel(sequelize);
   setupAuditLogModel(sequelize);
+  setupSettingModel(sequelize);
 
   Event.hasMany(Question, {
     foreignKey: {
@@ -134,6 +136,7 @@ export default async function setupDatabase() {
   Answer.belongsTo(Question);
 
   await runMigrations();
+  await Setting.createDefaults();
 
   return sequelize;
 }

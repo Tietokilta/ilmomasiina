@@ -1,8 +1,8 @@
 import React, { BaseSyntheticEvent, useCallback, useEffect, useMemo, useState } from "react";
 
-import { Button, Spinner } from "react-bootstrap";
+import { Button, Dropdown, Spinner } from "react-bootstrap";
 import { Trans, useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 
 import { errorDesc, errorTitle } from "@tietokilta/ilmomasiina-client";
 import LinkButton from "../../components/LinkButton";
@@ -16,6 +16,12 @@ import AdminEventListItem from "./AdminEventListItem";
 
 const AdminEventsList = () => {
   const { events, loadError, getAdminEvents, resetState } = useStore((state) => state.adminEvents);
+  const {
+    settings,
+    saved: settingsSaved,
+    getSettings,
+    resetState: resetSettings,
+  } = useStore((state) => state.adminSettings);
   const [showPast, setShowPast] = useState(false);
   const { t } = useTranslation();
 
@@ -36,6 +42,19 @@ const AdminEventsList = () => {
     // Additionally, reverse events when viewing past events, so the newest event comes first.
     return showPast ? filtered?.reverse() : filtered;
   }, [events, showPast]);
+
+  // Load the settings to check whether they have been saved. Ignore load errors and skip this if the settings have
+  // been seen saved before.
+  useEffect(() => {
+    if (settingsSaved) return undefined;
+    void getSettings();
+    return () => resetSettings();
+  }, [settingsSaved, getSettings, resetSettings]);
+
+  // Until the settings have been saved once, redirect to the settings page.
+  if (settings && !settings.saved) {
+    return <Navigate to={paths.adminSettings} />;
+  }
 
   if (loadError) {
     return (
@@ -63,12 +82,20 @@ const AdminEventsList = () => {
           <Button variant="secondary" onClick={togglePast}>
             {showPast ? t("adminEvents.nav.upcoming") : t("adminEvents.nav.past")}
           </Button>
-          <LinkButton variant="secondary" to={paths.adminUsersList}>
-            {t("adminEvents.nav.users")}
-          </LinkButton>
-          <LinkButton variant="secondary" to={paths.adminAuditLog}>
-            {t("adminEvents.nav.auditLog")}
-          </LinkButton>
+          <Dropdown>
+            <Dropdown.Toggle variant="secondary">{t("adminEvents.nav.manage")}</Dropdown.Toggle>
+            <Dropdown.Menu align="end">
+              <Dropdown.Item as={Link} to={paths.adminUsersList}>
+                {t("adminEvents.nav.users")}
+              </Dropdown.Item>
+              <Dropdown.Item as={Link} to={paths.adminSettings}>
+                {t("adminEvents.nav.settings")}
+              </Dropdown.Item>
+              <Dropdown.Item as={Link} to={paths.adminAuditLog}>
+                {t("adminEvents.nav.auditLog")}
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown>
           <LinkButton variant="primary" to={paths.adminEditEvent("new")}>
             {t("adminEvents.nav.newEvent")}
           </LinkButton>

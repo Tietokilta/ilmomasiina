@@ -62,7 +62,7 @@
     margin: 0;
     padding: 1.25rem;
     flex-grow: 1;
-    background: $secondary-background;
+    background: var(--bs-secondary-bg);
     border-top-right-radius: var(--bs-card-border-radius);
     border-bottom-right-radius: var(--bs-card-border-radius);
 

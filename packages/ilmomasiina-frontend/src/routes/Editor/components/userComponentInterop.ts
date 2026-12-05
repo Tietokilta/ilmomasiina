@@ -38,7 +38,7 @@ export const previewDummyQuota = (event?: UserEventResponse): SignupForEdit["quo
     price: 0,
   };
 
-export const previewDummySignup = (event: UserEventResponse): SignupForEdit => ({
+export const previewDummySignup = (event: UserEventResponse, currency: string): SignupForEdit => ({
   id: "preview",
   firstName: null,
   lastName: null,
@@ -53,7 +53,7 @@ export const previewDummySignup = (event: UserEventResponse): SignupForEdit => (
   confirmableForMillis: 30 * 60 * 60 * 1000,
   editableForMillis: 30 * 60 * 60 * 1000,
   price: event.payments !== PaymentMode.DISABLED ? (event.quotas[0]?.price ?? 0) : 0,
-  currency: CURRENCY,
+  currency,
   products:
     event.payments !== PaymentMode.DISABLED && event.quotas[0]
       ? [

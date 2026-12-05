@@ -10,6 +10,7 @@ export * from "./product";
 export * from "./question";
 export * from "./quota";
 export * from "./quotaWithSignups";
+export * from "./settings";
 export * from "./signup";
 export * from "./signupForEdit";
 export * from "./slug";

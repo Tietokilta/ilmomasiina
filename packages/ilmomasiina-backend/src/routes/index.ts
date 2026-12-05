@@ -10,6 +10,7 @@ import getCategoriesList from "./admin/categories/getCategoriesList";
 import createEvent from "./admin/events/createEvent";
 import deleteEvent from "./admin/events/deleteEvent";
 import updateEvent from "./admin/events/updateEvent";
+import updateSettings from "./admin/settings/updateSettings";
 import checkSlugAvailability from "./admin/slugs/checkSlugAvailability";
 import changePassword from "./admin/users/changePassword";
 import createInitialUser from "./admin/users/createInitialUser";
@@ -18,12 +19,14 @@ import inviteUser from "./admin/users/inviteUser";
 import listUsers from "./admin/users/listUsers";
 import resetPassword from "./admin/users/resetPassword";
 import { adminLogin, renewAdminToken, requireAdmin } from "./authentication/adminLogin";
+import { sendAppleTouchIcon, sendFaviconDark, sendFaviconIco, sendFaviconLight, sendLogo } from "./branding";
 import { getEventDetailsForAdmin, getEventDetailsForUser } from "./events/getEventDetails";
 import { getEventsListForAdmin, getEventsListForUser } from "./events/getEventsList";
 import { sendICalFeed } from "./ical";
 import completePayment from "./payment/completePayment";
 import startPayment from "./payment/startPayment";
 import stripeWebhook from "./payment/webhook";
+import { getSettings } from "./settings/getSettings";
 import createSignup from "./signups/createNewSignup";
 import { deleteSignupAsAdmin, deleteSignupAsUser } from "./signups/deleteSignup";
 import { requireValidEditToken } from "./signups/editTokens";
@@ -214,6 +217,36 @@ async function setupAdminRoutes(fastifyInstance: FastifyInstance) {
       },
     },
     getAuditLogItems,
+  );
+
+  /** Admin routes for settings */
+  server.get(
+    "/settings",
+    {
+      schema: {
+        response: {
+          ...errorResponses,
+          200: schema.adminSettings,
+        },
+      },
+    },
+    getSettings,
+  );
+
+  server.put<{ Body: schema.SettingsUpdateBody }>(
+    "/settings",
+    {
+      // Allow larger bodies than the default, as the body may contain a logo and favicons.
+      bodyLimit: 2 * 1024 * 1024, // 2MB
+      schema: {
+        body: schema.settingsUpdateBody,
+        response: {
+          ...errorResponses,
+          200: schema.adminSettings,
+        },
+      },
+    },
+    updateSettings,
   );
 
   /** Admin routes for user management */
@@ -462,6 +495,31 @@ async function setupPublicRoutes(fastifyInstance: FastifyInstance) {
 
   // Public route for iCal feed
   server.get("/ical", {}, sendICalFeed);
+
+  // Public route for settings
+  server.get(
+    "/settings",
+    {
+      schema: {
+        response: {
+          ...errorResponses,
+          // Users only get frontend-relevant settings, the serializer drops the rest.
+          200: schema.frontendSettings,
+        },
+      },
+    },
+    getSettings,
+  );
+
+  // Public routes for branding images
+  const imageRouteOptions = {
+    schema: { querystring: Type.Object({ v: Type.Optional(Type.String()) }) },
+  };
+  server.get("/branding/logo", imageRouteOptions, sendLogo);
+  server.get("/branding/favicon.ico", imageRouteOptions, sendFaviconIco);
+  server.get("/branding/favicon.png", imageRouteOptions, sendFaviconLight);
+  server.get("/branding/favicon-dark.png", imageRouteOptions, sendFaviconDark);
+  server.get("/branding/apple-touch-icon.png", imageRouteOptions, sendAppleTouchIcon);
 
   // Public route for initial admin user creation
   server.post<{ Body: schema.UserCreateSchema }>(

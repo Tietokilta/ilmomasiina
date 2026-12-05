@@ -4,6 +4,7 @@ import { Op } from "sequelize";
 
 import config, { eventDetailsUrl } from "../../config";
 import { Event } from "../../models/event";
+import { getBranding, getDefaultLanguage } from "../../settings";
 
 function dateToArray(date: Date) {
   return [
@@ -38,9 +39,12 @@ export async function eventsAsICal() {
     ],
   });
 
+  const { icalCalendarName } = await getBranding();
+  const defaultLanguage = await getDefaultLanguage();
+
   const { error, value } = createEvents(
     events.map((event) => ({
-      calName: config.icalCalendarName,
+      calName: icalCalendarName,
       uid: `${event.id}@${uidDomain}`,
       start: dateToArray(event.date!),
       startInputType: "utc",
@@ -50,7 +54,7 @@ export async function eventsAsICal() {
       description: event.description || undefined, // TODO convert markdown
       location: event.location || undefined,
       categories: event.category ? [event.category] : undefined,
-      url: eventDetailsUrl({ slug: event.slug, lang: config.defaultLanguage, frontend: event.preferredFrontend }),
+      url: eventDetailsUrl({ slug: event.slug, lang: defaultLanguage, frontend: event.preferredFrontend }),
     })),
   );
 

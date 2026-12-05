@@ -61,7 +61,6 @@ The project is divided into four packages. Source folders are listed under each,
     - `src/containers`: Router for the app.
     - `src/components`: Some reusable components shared between routes.
     - `src/store`: Redux store.
-    - `src/branding.ts`: Definitions for some configurable branding strings.
     - `src/paths.tsx`: Definitions for the router paths.
 - In addition, the root folder has a `package.json`, which is used for ESLint and other development dependencies
   that are shared between the packages. That package contains no code.

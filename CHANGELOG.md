@@ -11,14 +11,28 @@
 **Breaking changes:**
 
 - Removed support for MySQL databases; only PostgreSQL is supported from now on
+- The new Settings page allows admins to customize the app: headers and footers, logo, favicons, theme colors,
+  time zone, default language, iCal calendar name.
+  - **You no longer need to fork or rebuild the frontend** to customize these settings.
+  - To migrate an existing customized instance:
+    - `BRANDING_*`, `BRANDING_ICAL_*`, `APP_TIMEZONE`, and `DEFAULT_LANGUAGE` env variables are imported
+      to the database on first run, if set. **Remove them after the first run**, or just reset them in Settings.
+    - `BRANDING_*`, build arguments are no longer supported. Remove them and reset them on the Settings page after
+      upgrading.
+    - Icons/logos in source files and `_definitions.scss` changes are no longer supported. Remove them
+      and reset them on the Settings page after upgrading.
+  - Admins are redirected to the Settings page to check the settings once after the migration.
+  - The Settings page warns if transitional environment variables are still set.
+  - Validation of some variables is tighter and invalid values prevent startup.
+  - Built-in Tietokilta branding is removed.
 - Added payment support via Stripe
   - Paid signups cannot be edited or deleted by users after payment, unless the price does not change
   - Custom frontends should be updated to support payments if enabled
   - New error codes and locale strings related to payments
 - Removed support for the `EMAIL_BASE_URL` environment variable. Use `BASE_URL` and/or `FRONTENDS` instead.
 - Removed support for the `MAIL_DEFAULT_LANG` environment variable. Use `DEFAULT_LANGUAGE` instead.
-- Removed support for the `EVENT_DETAILS_URL`, `EDIT_SIGNUP_URL` and `ADMIN_URL`
-  environment variables. Use the new `FRONTENDS` system instead.
+- Removed support for the `EVENT_DETAILS_URL`, `EDIT_SIGNUP_URL` and `ADMIN_URL` environment variables.
+  Use the new `FRONTENDS` system instead.
 - Empty question options are no longer allowed in the default language. (Breaking only for admin API users.)
 - **ilmomasiina-models**: Removed database models (moved to `ilmomasiina-backend`).
 

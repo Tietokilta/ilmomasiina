@@ -7,10 +7,10 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { errorDesc } from "@tietokilta/ilmomasiina-client";
-import branding from "../../branding";
 import FieldFormGroup from "../../components/FieldFormGroup";
 import i18n, { TKey } from "../../i18n";
 import { loginToast } from "../../modules/auth";
+import { useLoginPlaceholderEmail } from "../../modules/settings";
 import useStore from "../../modules/store";
 import paths from "../../paths";
 import useBrandedDocumentTitle from "../../utils/useBrandedDocumentTitle";
@@ -35,17 +35,17 @@ const MIN_PASSWORD_LENGTH = 10;
 function validate(values: FormData) {
   const errors: Partial<FormData> = {};
   if (!values.email) {
-    errors.email = i18n.t("initialSetup.errors.required");
+    errors.email = i18n.t("form.errors.required");
   }
   if (!values.password) {
-    errors.password = i18n.t("initialSetup.errors.required");
+    errors.password = i18n.t("form.errors.required");
   } else if (values.password.length < MIN_PASSWORD_LENGTH) {
     errors.password = i18n.t("initialSetup.errors.minLength", {
       number: MIN_PASSWORD_LENGTH,
     });
   }
   if (!values.passwordVerify) {
-    errors.passwordVerify = i18n.t("initialSetup.errors.required");
+    errors.passwordVerify = i18n.t("form.errors.required");
   } else if (values.password && values.password !== values.passwordVerify) {
     errors.passwordVerify = i18n.t("initialSetup.errors.verifyMatch");
   }
@@ -56,6 +56,7 @@ const InitialSetup = () => {
   const { createInitialUser } = useStore((state) => state.auth);
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const placeholderEmail = useLoginPlaceholderEmail();
 
   useBrandedDocumentTitle(t("initialSetup.title"));
 
@@ -88,7 +89,7 @@ const InitialSetup = () => {
                   {...input}
                   type="email"
                   required
-                  placeholder={branding.loginPlaceholderEmail}
+                  placeholder={placeholderEmail}
                   isInvalid={touched && !!error}
                 />
               )}
@@ -115,7 +116,7 @@ const InitialSetup = () => {
                 />
               )}
             </FieldFormGroup>
-            <Button type="submit" variant="secondary" disabled={submitting}>
+            <Button type="submit" variant="primary" disabled={submitting}>
               {t("initialSetup.submit")}
             </Button>
           </BsForm>

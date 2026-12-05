@@ -15,7 +15,8 @@
     "isolatedModules": true,
     "jsx": "react",
     "incremental": true,
-    "outDir": "dist",
+    "noEmit": true,
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "rootDirs": ["src", "."],
     "paths": {
       "@tietokilta/ilmomasiina-client": ["../ilmomasiina-client/src/index.ts"],

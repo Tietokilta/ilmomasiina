@@ -7,9 +7,9 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 
 import { ApiError, errorDesc } from "@tietokilta/ilmomasiina-client";
-import branding from "../../branding";
 import FieldFormGroup from "../../components/FieldFormGroup";
 import type { TKey } from "../../i18n";
+import { useLoginPlaceholderEmail } from "../../modules/settings";
 import useStore from "../../modules/store";
 
 type FormData = {
@@ -19,6 +19,7 @@ type FormData = {
 const UserForm = () => {
   const { getUsers, createUser } = useStore((state) => state.adminUsers);
   const { t } = useTranslation();
+  const placeholderEmail = useLoginPlaceholderEmail();
 
   const onSubmit = async (data: FormData, form: FormApi<FormData>) => {
     try {
@@ -54,12 +55,12 @@ const UserForm = () => {
                 type="email"
                 required
                 isInvalid={touched && !!error}
-                placeholder={branding.loginPlaceholderEmail}
+                placeholder={placeholderEmail}
               />
             )}
           </FieldFormGroup>
           <p>{t("adminUsers.createUser.passwordInfo")}</p>
-          <Button type="submit" variant="secondary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? <Spinner animation="border" /> : t("adminUsers.createUser.submit")}
           </Button>
         </BsForm>

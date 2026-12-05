@@ -5,7 +5,7 @@ import { useFormState } from "react-final-form";
 import { useTranslation } from "react-i18next";
 
 import { EditorEvent, EditorEventType } from "../../../modules/editor/types";
-import { useFieldValue } from "./hooks";
+import { useFieldValue } from "../../../utils/fieldHooks";
 
 export enum EditorTab {
   BASIC_DETAILS = "basic",

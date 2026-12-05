@@ -2,10 +2,13 @@ import { useCallback, useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { useTimezone } from "../modules/settings";
+
 /** Returns a formatter for event dates like "31.12.2024". */
 export function useEventDateFormatter(): Intl.DateTimeFormat {
   const { t } = useTranslation();
   const locale = t("dateFormat.locale");
+  const timeZone = useTimezone();
   return useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -13,9 +16,9 @@ export function useEventDateFormatter(): Intl.DateTimeFormat {
         month: "numeric",
         year: "numeric",
         hour12: false,
-        timeZone: TIMEZONE,
+        timeZone,
       }),
-    [locale],
+    [locale, timeZone],
   );
 }
 
@@ -23,6 +26,7 @@ export function useEventDateFormatter(): Intl.DateTimeFormat {
 export function useEventDateTimeFormatter(): Intl.DateTimeFormat {
   const { t } = useTranslation();
   const locale = t("dateFormat.locale");
+  const timeZone = useTimezone();
   return useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -33,9 +37,9 @@ export function useEventDateTimeFormatter(): Intl.DateTimeFormat {
         hour: "numeric",
         minute: "numeric",
         hour12: false,
-        timeZone: TIMEZONE,
+        timeZone,
       }),
-    [locale],
+    [locale, timeZone],
   );
 }
 
@@ -43,6 +47,7 @@ export function useEventDateTimeFormatter(): Intl.DateTimeFormat {
 export function useActionDateTimeFormatter(): Intl.DateTimeFormat {
   const { t } = useTranslation();
   const locale = t("dateFormat.locale");
+  const timeZone = useTimezone();
   return useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -53,9 +58,9 @@ export function useActionDateTimeFormatter(): Intl.DateTimeFormat {
         minute: "numeric",
         second: "numeric",
         hour12: false,
-        timeZone: TIMEZONE,
+        timeZone,
       }),
-    [locale],
+    [locale, timeZone],
   );
 }
 

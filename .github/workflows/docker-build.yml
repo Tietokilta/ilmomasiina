@@ -5,15 +5,8 @@ name: Build & deploy
 env:
   # Change this to upload the built image to your own organization.
   docker_tag: "ghcr.io/tietokilta/ilmomasiina"
-
-  # Change these to customize your build.
-  branding_header_title_text: "Tietokillan ilmomasiina"
-  branding_header_title_text_short: "Ilmomasiina"
-  branding_footer_gdpr_text: "Tietosuoja"
-  branding_footer_gdpr_link: "https://tietokilta.fi/fi/kilta/ilmorekisteri"
-  branding_footer_home_text: "Tietokilta.fi"
-  branding_footer_home_link: "https://tietokilta.fi"
-  branding_login_placeholder_email: "admin@tietokilta.fi"
+  # Looking for branding settings here? Ilmomasiina 3.0 and later can be customized at runtime, without rebuilding!
+  # See installation.md and please avoid forking the repo just to change colors, images and texts.
 
 on:
   push:
@@ -108,13 +101,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            BRANDING_HEADER_TITLE_TEXT=${{ env.branding_header_title_text }}
-            BRANDING_HEADER_TITLE_TEXT_SHORT=${{ env.branding_header_title_text_short }}
-            BRANDING_FOOTER_GDPR_TEXT=${{ env.branding_footer_gdpr_text }}
-            BRANDING_FOOTER_GDPR_LINK=${{ env.branding_footer_gdpr_link }}
-            BRANDING_FOOTER_HOME_TEXT=${{ env.branding_footer_home_text }}
-            BRANDING_FOOTER_HOME_LINK=${{ env.branding_footer_home_link }}
-            BRANDING_LOGIN_PLACEHOLDER_EMAIL=${{ env.branding_login_placeholder_email }}
             VERSION=${{steps.get-version.outputs.version}}
     outputs:
       tag: ${{ steps.meta.outputs.version }}

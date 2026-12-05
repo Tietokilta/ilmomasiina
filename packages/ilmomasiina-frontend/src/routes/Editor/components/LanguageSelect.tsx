@@ -3,11 +3,11 @@ import React, { ChangeEvent, useMemo } from "react";
 import { useField } from "react-final-form";
 import { useTranslation } from "react-i18next";
 
+import SelectBox from "../../../components/SelectBox";
 import { EditorEvent } from "../../../modules/editor/types";
 import useStore from "../../../modules/store";
+import { useFieldValue } from "../../../utils/fieldHooks";
 import useEvent from "../../../utils/useEvent";
-import { useFieldValue } from "./hooks";
-import SelectBox from "./SelectBox";
 
 type Props = {
   label?: string;

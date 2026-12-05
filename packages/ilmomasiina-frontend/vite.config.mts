@@ -19,7 +19,7 @@ if (PATH_PREFIX.endsWith("/")) {
   process.exit(1);
 }
 
-const TIMEZONE = process.env.APP_TIMEZONE || "Europe/Helsinki";
+const API_URL = process.env.API_URL || "";
 
 /** config.define takes literal JavaScript code to be search-and-replaced into the build.
  *
@@ -27,17 +27,6 @@ const TIMEZONE = process.env.APP_TIMEZONE || "Europe/Helsinki";
  */
 function quoteValues(values: Record<string, string | number | boolean | string[]>) {
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, JSON.stringify(value)]));
-}
-
-/** Parses and lightly validates the FRONTENDS environment variable and returns an array of frontend names. */
-function parseFrontendNames(frontends: string): string[] {
-  const parsed = JSON.parse(frontends);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("FRONTENDS must be a JSON object");
-  }
-  const names = Object.keys(parsed);
-  if (!names.includes("default")) names.unshift("default");
-  return names;
 }
 
 export default defineConfig(({ mode }) => ({
@@ -81,23 +70,19 @@ export default defineConfig(({ mode }) => ({
     SENTRY_DSN: process.env.SENTRY_DSN || "",
 
     PATH_PREFIX,
-    API_URL: process.env.API_URL || "",
-    BRANDING_HEADER_TITLE_TEXT: process.env.BRANDING_HEADER_TITLE_TEXT || "Ilmomasiina",
-    BRANDING_HEADER_TITLE_TEXT_SHORT:
-      process.env.BRANDING_HEADER_TITLE_TEXT_SHORT || process.env.BRANDING_HEADER_TITLE_TEXT || "Ilmomasiina",
-    BRANDING_FOOTER_GDPR_TEXT: process.env.BRANDING_FOOTER_GDPR_TEXT || "",
-    BRANDING_FOOTER_GDPR_LINK: process.env.BRANDING_FOOTER_GDPR_LINK || "",
-    BRANDING_FOOTER_HOME_TEXT: process.env.BRANDING_FOOTER_HOME_TEXT || "",
-    BRANDING_FOOTER_HOME_LINK: process.env.BRANDING_FOOTER_HOME_LINK || "",
-    BRANDING_LOGIN_PLACEHOLDER_EMAIL: process.env.BRANDING_LOGIN_PLACEHOLDER_EMAIL || "admin@tietokilta.fi",
-    TIMEZONE,
-    DEFAULT_LANGUAGE: process.env.DEFAULT_LANGUAGE || "fi",
-    CURRENCY: process.env.CURRENCY || "EUR",
-    FRONTEND_NAMES: process.env.FRONTENDS ? parseFrontendNames(process.env.FRONTENDS) : ["default"],
+    API_URL,
   }),
 
   plugins: [
     react(),
+    {
+      // Points the icon links in index.html at the API. Must match `apiUrl` in src/paths.ts.
+      name: "ilmo-api-url",
+      transformIndexHtml: {
+        order: "pre",
+        handler: (html) => html.replaceAll("%ILMO_API_URL%", API_URL || `${PATH_PREFIX}/api`),
+      },
+    },
     checker({
       // We already do type checking & linting separately in CI
       enableBuild: false,

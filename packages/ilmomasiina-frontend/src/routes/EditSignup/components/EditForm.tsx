@@ -36,7 +36,7 @@ type PaymentProps = {
 
 const Payment = ({ disabled, onPay }: PaymentProps) => {
   const { signup, paymentError, canPayOnline, isInQuota } = useEditSignupContext();
-  const formatPrice = useDecimalPriceFormatter(signup!.currency ?? CURRENCY);
+  const formatPrice = useDecimalPriceFormatter(signup!.currency);
   const { t } = useTranslation();
 
   let alert = null;

@@ -9,9 +9,9 @@ import { PaymentMode, QuotaLanguage } from "@tietokilta/ilmomasiina-models";
 import FieldRow from "../../../components/FieldRow";
 import { EditorQuota } from "../../../modules/editor/types";
 import { isZodIssue } from "../../../utils/convertZodError";
+import { useFieldError, useFieldValue } from "../../../utils/fieldHooks";
 import useEvent from "../../../utils/useEvent";
-import useEditorErrors from "./errors";
-import { useFieldError, useFieldValue } from "./hooks";
+import useFormErrors from "../../../utils/useFormErrors";
 import LocalizedFieldRow from "./LocalizedFieldRow";
 import PriceField, { priceFieldConfig } from "./PriceField";
 import Sortable from "./Sortable";
@@ -29,7 +29,6 @@ const numberConfig: UseFieldConfig<number | null> = {
 
 const QuotaRow = ({ name, index }: QuotaRowProps) => {
   const { t } = useTranslation();
-  const formatError = useEditorErrors();
   const hasPayments = useFieldValue<PaymentMode>("payments") !== PaymentMode.DISABLED;
 
   const { length } = useFieldArrayMap("quotas");
@@ -52,7 +51,6 @@ const QuotaRow = ({ name, index }: QuotaRowProps) => {
           type="text"
           required
           maxLength={255}
-          formatError={formatError}
         />
         <FieldRow
           name={`${name}.size`}
@@ -62,7 +60,6 @@ const QuotaRow = ({ name, index }: QuotaRowProps) => {
           min={1}
           placeholder={t("editor.quotas.quotaSize.unlimited")}
           config={numberConfig}
-          formatError={formatError}
         />
         {hasPayments && (
           <FieldRow
@@ -71,7 +68,6 @@ const QuotaRow = ({ name, index }: QuotaRowProps) => {
             as={PriceField}
             config={priceFieldConfig}
             help={t("editor.quotas.price.info")}
-            formatError={formatError}
           />
         )}
       </Col>
@@ -88,7 +84,7 @@ const QuotaRow = ({ name, index }: QuotaRowProps) => {
 
 const Quotas = () => {
   const { t } = useTranslation();
-  const formatError = useEditorErrors();
+  const formatError = useFormErrors();
   const quotas = useFieldValue<EditorQuota[]>("quotas");
   const quotasError = useFieldError("quotas");
   const { map: mapFields } = useFieldArrayMap("quotas");

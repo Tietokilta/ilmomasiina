@@ -11,13 +11,13 @@
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
-      "import": "./dist/esm/index.js",
-      "node": "./dist/cjs/index.js"
+      "node": "./dist/cjs/index.js",
+      "import": "./dist/esm/index.js"
     },
     "./dist/*": {
       "types": "./dist/esm/*.d.ts",
-      "import": "./dist/esm/*.js",
-      "node": "./dist/cjs/*.js"
+      "node": "./dist/cjs/*.js",
+      "import": "./dist/esm/*.js"
     },
     "./src/*": "./src/*.ts"
   },

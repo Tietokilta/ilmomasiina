@@ -1,9 +1,12 @@
 import dotenvFlow from "dotenv-flow";
 import path from "path";
+import Value from "typebox/value";
 
+import { type FlatSettingsKey, type SettingsUpdateBody, settingsUpdateBody } from "@tietokilta/ilmomasiina-models";
 import { FrontendsConfig, frontendsSchema, stripeBrandingSchema } from "./configSchemas";
 import i18n, { i18nResources, knownLanguages } from "./i18n";
 import { envBoolean, envEnum, envInteger, envJson, envString, frontendFilesPath } from "./util/config";
+import { isValidTimezone } from "./util/timezone";
 
 /* eslint-disable @typescript-eslint/no-unnecessary-condition  -- many false positives with Record indexing */
 
@@ -44,15 +47,65 @@ if (process.env.EMAIL_BASE_URL) {
 }
 if (process.env.MAIL_DEFAULT_LANG) {
   if (!process.env.DEFAULT_LANGUAGE) {
-    throw new Error("MAIL_DEFAULT_LANG is not supported by Ilmomasiina 3.0. Use DEFAULT_LANGUAGE instead.");
+    throw new Error(
+      "MAIL_DEFAULT_LANG is not supported by Ilmomasiina 3.0. Set the default language on the Settings page.",
+    );
   } else {
     console.warn(
-      "MAIL_DEFAULT_LANG is not supported by Ilmomasiina 3.0 and should be removed from your configuration. Use DEFAULT_LANGUAGE instead.",
+      "MAIL_DEFAULT_LANG is not supported by Ilmomasiina 3.0 and should be removed from your configuration. Set the default language on the Settings page.",
     );
   }
 }
 
 const baseUrl = envString("BASE_URL");
+
+// Determine which environment variables from above are still set.
+const settingsEnvVariables: [FlatSettingsKey, string][] = [
+  ["headerTitle", "BRANDING_HEADER_TITLE_TEXT"],
+  ["headerTitleShort", "BRANDING_HEADER_TITLE_TEXT_SHORT"],
+  ["footerGdprText", "BRANDING_FOOTER_GDPR_TEXT"],
+  ["footerGdprLink", "BRANDING_FOOTER_GDPR_LINK"],
+  ["footerHomeText", "BRANDING_FOOTER_HOME_TEXT"],
+  ["footerHomeLink", "BRANDING_FOOTER_HOME_LINK"],
+  ["loginPlaceholderEmail", "BRANDING_LOGIN_PLACEHOLDER_EMAIL"],
+  ["mailFooterText", "BRANDING_MAIL_FOOTER_TEXT"],
+  ["mailFooterLink", "BRANDING_MAIL_FOOTER_LINK"],
+  ["icalCalendarName", "BRANDING_ICAL_CALENDAR_NAME"],
+  ["timezone", "APP_TIMEZONE"],
+  ["defaultLanguage", "DEFAULT_LANGUAGE"],
+];
+
+// Initial settings saved in the database if there are none saved.
+const defaultSettings: SettingsUpdateBody = {
+  branding: {
+    // headerTitle requires a nonempty string, so avoid failing at startup if set to empty.
+    headerTitle: envString("BRANDING_HEADER_TITLE_TEXT", "") || "Ilmomasiina",
+    headerTitleShort: envString("BRANDING_HEADER_TITLE_TEXT_SHORT", ""),
+    footerGdprText: envString("BRANDING_FOOTER_GDPR_TEXT", ""),
+    footerGdprLink: envString("BRANDING_FOOTER_GDPR_LINK", ""),
+    footerHomeText: envString("BRANDING_FOOTER_HOME_TEXT", ""),
+    footerHomeLink: envString("BRANDING_FOOTER_HOME_LINK", ""),
+    loginPlaceholderEmail: envString("BRANDING_LOGIN_PLACEHOLDER_EMAIL", ""),
+    mailFooterText: envString("BRANDING_MAIL_FOOTER_TEXT", "Ilmomasiina"),
+    mailFooterLink: envString("BRANDING_MAIL_FOOTER_LINK", baseUrl),
+    icalCalendarName: envString("BRANDING_ICAL_CALENDAR_NAME", "Ilmomasiina"),
+    brandColor: null,
+    primaryColor: null,
+    secondaryColor: null,
+    successColor: null,
+    infoColor: null,
+    warningColor: null,
+    dangerColor: null,
+    subduedColor: null,
+    subduedBgColor: null,
+    logo: null,
+    favicon: null,
+    faviconDark: null,
+    faviconVariant: "light",
+  },
+  timezone: envString("APP_TIMEZONE", "Europe/Helsinki"),
+  defaultLanguage: envEnum("DEFAULT_LANGUAGE", knownLanguages, "fi"),
+};
 
 // Fill in default values in frontend config
 const baseFrontends = envJson("FRONTENDS", frontendsSchema, {});
@@ -118,20 +171,15 @@ const config = {
 
   /** From: address for emails. */
   mailFrom: envString("MAIL_FROM"),
-  /** Text shown at the end of emails. */
-  brandingMailFooterText: envString("BRANDING_MAIL_FOOTER_TEXT"),
-  /** Link shown at the end of emails. */
-  brandingMailFooterLink: envString("BRANDING_MAIL_FOOTER_LINK"),
-  /** Calendar name included in iCalendar exports. */
-  icalCalendarName: envString("BRANDING_ICAL_CALENDAR_NAME", "Ilmomasiina"),
-  /** Default language for emails, iCalendar exports, and signups for which no language is known. */
-  defaultLanguage: envEnum("DEFAULT_LANGUAGE", knownLanguages, "fi"),
+
+  /** The settings for which corresponding environment variables used as defaults are still set. */
+  settingsEnvVariables: new Map(settingsEnvVariables.filter(([, name]) => process.env[name] !== undefined)),
+
+  /** Initial values for admin-editable settings, stored on first startup. Admins can override these in the UI. */
+  defaultSettings,
 
   /** Domain name used for iCalendar UIDs. */
   icalUidDomain: envString("ICAL_UID_DOMAIN", null),
-
-  /** Timezone used for emails. */
-  timezone: envString("APP_TIMEZONE", "Europe/Helsinki"),
 
   /** Canonical base URL for the app. Includes $PATH_PREFIX, but NOT a final "/".
    *
@@ -223,13 +271,22 @@ if (config.stripeCheckoutExpiryMins < 30 || config.stripeCheckoutExpiryMins > 14
   throw new Error("STRIPE_CHECKOUT_EXPIRY_MINS must be between 30 and 1440 (24 hours).");
 }
 
+// Validate settings defaults even if they are already stored, so that invalid values don't go unnoticed.
+const settingsErrors = Value.Errors(settingsUpdateBody, config.defaultSettings);
+if (settingsErrors.length) {
+  const details = settingsErrors.map((error) => `${error.instancePath} ${error.message}`).join(", ");
+  throw new Error(`Invalid settings in environment variables: ${details}`);
+}
+
+if (!isValidTimezone(config.defaultSettings.timezone)) {
+  throw new Error("APP_TIMEZONE is not a known time zone.");
+}
+
 if (config.stripeSecretKey && !config.stripeWebhookSecret) {
   console.warn("STRIPE_WEBHOOK_SECRET is not configured - ignoring webhooks.");
 }
 
 void i18n.init({
-  lng: config.defaultLanguage,
-  fallbackLng: config.defaultLanguage,
   resources: i18nResources,
   interpolation: {
     // for React
