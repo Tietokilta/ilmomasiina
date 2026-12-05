@@ -21,9 +21,8 @@ You can also implement a fully custom API client by only importing the API model
 
 > [!IMPORTANT]
 > **If you only wish to change colors, images and texts, do not fork our repo!** Starting with Ilmomasiina 3.0,
-> these are all customizable on the Settings page of the admin UI. The `BRANDING_*`, `APP_TIMEZONE`,
-> and `DEFAULT_LANGUAGE` variables are only used as defaults by the backend and have no effect once imported
-> to the database on first run.
+> these are all customizable on the Settings page of the admin UI. See the changelog for migration
+> instructions.
 
 Ilmomasiina is open source, and you can of course customize anything you want by forking the repository
 and building your own version.
@@ -36,7 +35,21 @@ your modified backend or frontend should be compatible with the current unmodifi
 > create a pull request to the Tietokilta repository so we can potentially integrate them
 > in our version. That also reduces your maintenance work when upgrading.
 
+### Hosting in a subfolder
+
+If you want to host Ilmomasiina in a subfolder like `https://your.domain/ilmo`, instead of directly at
+`https://ilmo.your.domain/`, you still need to rebuild the container yourself.
+
+Simply set the `PATH_PREFIX` Docker build argument (or env variable, at build time).
+How build arguments are passed depends on your build method; see below.
+
 ## Building Docker images
+
+If you modify Ilmomasiina or need `PATH_PREFIX`, you'll need to build your own Docker images.
+
+If you then wish to run Ilmomasiina in the cloud or on a different machine from the one you built it on,
+you'll need to push your image to a registry, such as GitHub Container Registry, Docker Hub or Azure
+Container Registry, and modify the installation steps to use that source.
 
 ### GitHub Actions
 
@@ -48,11 +61,14 @@ variables to build and push an image for your organization.
 Simply [enable GitHub Actions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#managing-github-actions-permissions-for-your-repository)
 for your fork and modify `docker-build.yml` as instructed in comments:
 
-- Update `env` block as necessary.
+- Update `env` block with your organization and image name.
 - Change the repository names in `jobs.docker.if` to ensure the workflow runs;
   it's automatically disabled on forks to avoid unnecessary errors.
-- Change other conditions in `on` and `jobs.docker.if` if you want to build on branch pushes
+- Change other conditions in `on` and `jobs.docker.if` if you want to build on pushes to a branch
   or a different tag pattern. The `docker` is otherwise set up for either approach.
+
+Your images will be pushed to the tag specified in `env.docker_tag`. With further customization,
+you can also use e.g. Docker Hub or Azure Container Registry.
 
 ### Local Docker build
 
@@ -68,3 +84,8 @@ docker build \
 ```
 
 You can then use `docker push` to a host of your choice, or run the container locally.
+
+### Docker Compose
+
+If you use Docker Compose, the provided `docker-compose.prod.yml` will build your image automatically.
+You can set build args in the `args` block there.

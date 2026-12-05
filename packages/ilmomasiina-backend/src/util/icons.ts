@@ -1,19 +1,23 @@
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import { readFile } from "fs/promises";
+import { Static, Type } from "typebox";
 
 import type { BrandingSettings } from "@tietokilta/ilmomasiina-models";
 import { InvalidImage } from "./settingsErrors";
 
-/** Icons generated from the favicons or logo, as data URLs. */
-export interface GeneratedIcons {
-  ico: string | null;
-  light: string | null;
-  dark: string | null;
-  appleTouch: string | null;
-}
-
 /** Default header color. Must match `$brand` in the frontend's `styles/_definitions.scss`. */
 const DEFAULT_BRAND_COLOR = "#0a0d10";
+
+const generatedIcon = Type.Union([Type.String(), Type.Null()], { default: null });
+
+/** Icons generated from the favicons or logo, as data URLs. */
+export const generatedIcons = Type.Object(
+  { ico: generatedIcon, light: generatedIcon, dark: generatedIcon, appleTouch: generatedIcon },
+  { default: {} },
+);
+
+/** Icons generated from the favicons or logo, as data URLs. */
+export type GeneratedIcons = Static<typeof generatedIcons>;
 
 let wasmReady: Promise<void> | null = null;
 

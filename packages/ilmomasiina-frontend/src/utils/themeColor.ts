@@ -21,8 +21,7 @@ const BODY_COLOR_VARIABLES = {
 };
 type BodyColorName = keyof typeof BODY_COLOR_VARIABLES;
 
-/** Colors that can be customized at runtime. The header color is only used by the header, and falls back to
- * the primary color in CSS when not set. */
+/** Colors that can be customized at runtime. */
 export type ThemeColorName =
   "primary" | "secondary" | "success" | "info" | "warning" | "danger" | "brand" | BodyColorName;
 

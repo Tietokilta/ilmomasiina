@@ -69,14 +69,14 @@ export default function ImageField({
     try {
       const dataUrl = await readFileAsDataUrl(file);
       if (dataUrl.length > maxLength) {
-        toast.error(t("adminSettings.branding.image.errors.fileTooLarge", { maxSize: formatMaxSize(maxLength) }));
+        toast.error(t("adminSettings.image.errors.fileTooLarge", { maxSize: formatMaxSize(maxLength) }));
       } else if (!imageDataUrlRegex.test(dataUrl)) {
-        toast.error(t("adminSettings.branding.image.errors.unsupportedType"));
+        toast.error(t("adminSettings.image.errors.unsupportedType"));
       } else {
         input.onChange(dataUrl);
       }
     } catch {
-      toast.error(t("adminSettings.branding.image.errors.readFailed"));
+      toast.error(t("adminSettings.image.errors.readFailed"));
     } finally {
       // Allow selecting the same file again.
       target.value = "";
@@ -104,9 +104,7 @@ export default function ImageField({
             ))}
           </div>
           <span className={input.value ? "text-success" : ""}>
-            {input.value
-              ? t("adminSettings.branding.image.custom")
-              : (defaultLabel ?? t("adminSettings.branding.image.none"))}
+            {input.value ? t("adminSettings.image.custom") : (defaultLabel ?? t("adminSettings.image.none"))}
           </span>
         </div>
         <div className="ilmo--branding-image-controls">
@@ -114,7 +112,7 @@ export default function ImageField({
           {input.value && (
             <div>
               <Button variant="outline-danger" size="sm" onClick={() => input.onChange(null)}>
-                {t("adminSettings.branding.image.remove")}
+                {t("adminSettings.image.remove")}
               </Button>
             </div>
           )}

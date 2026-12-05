@@ -69,3 +69,5 @@ export type FrontendSettings = Static<typeof frontendSettings>;
 export type AdminSettings = Static<typeof adminSettings>;
 /** Request body for updating settings. Only includes editable settings. */
 export type SettingsUpdateBody = Static<typeof settingsUpdateBody>;
+/** Leaf key names of all settings, as present in the audit log. */
+export type FlatSettingsKey = keyof AdminSettings | keyof BrandingSettings;

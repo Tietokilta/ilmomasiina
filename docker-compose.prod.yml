@@ -19,9 +19,8 @@ services:
     build:
       context: .
       dockerfile: "Dockerfile"
-      args:
-        #- PATH_PREFIX=
-        #- API_URL=
+      # args:
+      #  - PATH_PREFIX=
     restart: always
     depends_on:
       - database

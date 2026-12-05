@@ -11,13 +11,20 @@
 **Breaking changes:**
 
 - Removed support for MySQL databases; only PostgreSQL is supported from now on
-- The app can be customized at runtime on the new Settings page, **without rebuilding or forking the frontend**:
-  headers and footers, logo, favicons, theme colors, time zone, default language, iCal calendar name
-  - `BRANDING_*`, `APP_TIMEZONE`, and `DEFAULT_LANGUAGE` are now read by the backend and imported to the database
-    on first run
-  - Admins are redirected to the Settings page to check the settings once after the migration
-  - The Settings page warns if these variables are still set; please remove them after the first run
-  - Built-in Tietokilta branding is removed
+- The new Settings page allows admins to customize the app: headers and footers, logo, favicons, theme colors,
+  time zone, default language, iCal calendar name.
+  - **You no longer need to fork or rebuild the frontend** to customize these settings.
+  - To migrate an existing customized instance:
+    - `BRANDING_MAIL_*`, `BRANDING_ICAL_*`, `APP_TIMEZONE`, and `DEFAULT_LANGUAGE` env variables are imported
+      to the database on first run, if set. **Remove them after the first run**, or just reset them in Settings.
+    - `BRANDING_HEADER_*`, `BRANDING_FOOTER_*`, and `BRANDING_LOGIN_*` build arguments are no longer supported.
+      Remove them and reset them on the Settings page after upgrading.
+    - Icons/logos in source files and `_definitions.scss` changes are no longer supported. Remove them
+      and reset them on the Settings page after upgrading.
+  - Admins are redirected to the Settings page to check the settings once after the migration.
+  - The Settings page warns if transitional environment variables are still set.
+  - Validation of some variables is tighter and invalid values prevent startup.
+  - Built-in Tietokilta branding is removed.
 - Added payment support via Stripe
   - Paid signups cannot be edited or deleted by users after payment, unless the price does not change
   - Custom frontends should be updated to support payments if enabled

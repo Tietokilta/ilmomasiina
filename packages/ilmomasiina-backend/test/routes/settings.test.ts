@@ -9,9 +9,10 @@ import {
   SettingsUpdateBody,
 } from "@tietokilta/ilmomasiina-models";
 import config from "../../src/config";
+import { sendSignupConfirmationMail } from "../../src/mail/signups";
 import { AuditLog } from "../../src/models/auditlog";
 import { Setting } from "../../src/models/setting";
-import { testEvent } from "../testData";
+import { testEvent, testSignups } from "../testData";
 import { handleTestResponse } from "./api";
 
 /** Branding settings with built-in default colors and no images. */
@@ -518,21 +519,42 @@ describe("settings in other features", () => {
     expect(html).toContain('href="https://custom.example.com/"');
   });
 
+  test("emails show dates in the configured time zone", async () => {
+    // Fixed date and time zones without daylight saving time, so that the expected times never change.
+    const date = new Date("2025-01-15T12:00:00Z");
+    const event = await testEvent({}, { date, endDate: date });
+    const [signup] = await testSignups({ event, count: 1, confirmed: true, overrides: { language: "en" } });
+
+    await updateSettings({ branding: emptyBrandingSettings, ...defaultGeneral, timezone: "UTC" });
+    await sendSignupConfirmationMail(signup, "signup", false);
+    await updateSettings({ branding: emptyBrandingSettings, ...defaultGeneral, timezone: "Asia/Kolkata" });
+    await sendSignupConfirmationMail(signup, "signup", false);
+
+    expect(emailSend).toHaveBeenCalledTimes(2);
+    expect(emailSend.mock.calls[0][2]).toContain("15.01.2025 12:00");
+    expect(emailSend.mock.calls[1][2]).toContain("15.01.2025 17:30");
+  });
+
   test("emails without a known language use the configured default language", async () => {
-    await updateSettings({
-      branding: emptyBrandingSettings,
-      timezone: config.defaultSettings.timezone,
-      defaultLanguage: "en",
-    });
-    const response = await server.inject({
-      method: "POST",
-      url: "/api/admin/users",
-      body: { email: "invited@example.com" },
-      headers: { authorization: adminToken },
-    });
-    expect(response.statusCode).toBe(201);
-    expect(emailSend).toHaveBeenCalledTimes(1);
+    for (const defaultLanguage of ["fi", "en"]) {
+      // eslint-disable-next-line no-await-in-loop
+      await updateSettings({
+        branding: emptyBrandingSettings,
+        timezone: config.defaultSettings.timezone,
+        defaultLanguage,
+      });
+      // eslint-disable-next-line no-await-in-loop
+      const response = await server.inject({
+        method: "POST",
+        url: "/api/admin/users",
+        body: { email: "invited@example.com" },
+        headers: { authorization: adminToken },
+      });
+      expect(response.statusCode).toBe(201);
+    }
+    expect(emailSend).toHaveBeenCalledTimes(2);
     expect(emailSend.mock.calls[0][1]).toBe("User created for Ilmomasiina");
+    expect(emailSend.mock.calls[1][1]).toBe("Käyttäjätunnukset Ilmomasiinaan");
   });
 });
 

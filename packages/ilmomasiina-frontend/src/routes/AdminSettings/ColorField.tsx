@@ -61,7 +61,7 @@ export default function ColorField({ name, label, help, defaultVariable, inherit
         />
         {value && (
           <Button variant="outline-danger" size="sm" onClick={() => input.onChange("")}>
-            {t("adminSettings.branding.color.reset")}
+            {t("adminSettings.color.reset")}
           </Button>
         )}
       </div>

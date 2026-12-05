@@ -34,19 +34,6 @@ function validate(values: SettingsUpdateBody) {
   return result.success ? undefined : convertZodError(result.error);
 }
 
-type TextFieldProps = {
-  name: `branding.${keyof BrandingSettings}`;
-  label: string;
-  placeholder?: string;
-  maxLength?: number;
-  help?: string;
-  type?: "text" | "url";
-};
-
-const TextField = ({ maxLength = 200, type = "text", ...props }: TextFieldProps) => (
-  <FieldRow {...props} maxLength={maxLength} type={type} />
-);
-
 /** Previews the current form values on the page, falling back to the saved values for invalid fields. */
 const PreviewBranding = ({ saved }: { saved: BrandingSettings }) => {
   const previewBranding = useSettingsStore((state) => state.previewBranding);
@@ -87,50 +74,50 @@ const ImageFields = () => {
     <>
       <ImageField
         name="branding.logo"
-        label={t("adminSettings.branding.logo")}
-        help={t("adminSettings.branding.logo.help", { maxSize: formatMaxSize(BRANDING_LOGO_MAX_LENGTH) })}
+        label={t("adminSettings.settings.logo")}
+        help={t("adminSettings.settings.logo.help", { maxSize: formatMaxSize(BRANDING_LOGO_MAX_LENGTH) })}
         accept={IMAGE_TYPES}
         maxLength={BRANDING_LOGO_MAX_LENGTH}
         previewColor={brandColor || "var(--ilmo-default-brand-color)"}
       />
       <ImageField
         name="branding.favicon"
-        label={t("adminSettings.branding.favicon")}
-        help={t("adminSettings.branding.favicon.help", { maxSize: formatMaxSize(BRANDING_FAVICON_MAX_LENGTH) })}
+        label={t("adminSettings.settings.favicon")}
+        help={t("adminSettings.settings.favicon.help", { maxSize: formatMaxSize(BRANDING_FAVICON_MAX_LENGTH) })}
         accept={IMAGE_TYPES}
         maxLength={BRANDING_FAVICON_MAX_LENGTH}
         defaultPreview={logo}
         previewSizes={FAVICON_PREVIEW_SIZES}
-        defaultLabel={logo ? t("adminSettings.branding.image.sameAsLogo") : t("adminSettings.branding.image.none")}
+        defaultLabel={logo ? t("adminSettings.image.sameAsLogo") : t("adminSettings.image.none")}
       />
       <ImageField
         name="branding.faviconDark"
-        label={t("adminSettings.branding.faviconDark")}
-        help={t("adminSettings.branding.faviconDark.help", { maxSize: formatMaxSize(BRANDING_FAVICON_MAX_LENGTH) })}
+        label={t("adminSettings.settings.faviconDark")}
+        help={t("adminSettings.settings.faviconDark.help", { maxSize: formatMaxSize(BRANDING_FAVICON_MAX_LENGTH) })}
         accept={IMAGE_TYPES}
         maxLength={BRANDING_FAVICON_MAX_LENGTH}
         defaultPreview={favicon || logo}
         defaultLabel={
           favicon
-            ? t("adminSettings.branding.image.sameAsFavicon")
+            ? t("adminSettings.image.sameAsFavicon")
             : logo
-              ? t("adminSettings.branding.image.sameAsLogo")
-              : t("adminSettings.branding.image.none")
+              ? t("adminSettings.image.sameAsLogo")
+              : t("adminSettings.image.none")
         }
         previewTheme="dark"
         previewSizes={FAVICON_PREVIEW_SIZES}
       />
       <FieldRow
         name="branding.faviconVariant"
-        label={t("adminSettings.branding.faviconVariant")}
-        help={t("adminSettings.branding.faviconVariant.help")}
+        label={t("adminSettings.settings.faviconVariant")}
+        help={t("adminSettings.settings.faviconVariant.help")}
         as={SelectBox}
         // Without a dark mode favicon, both variants are the same, so show the light one.
         disabled={!faviconDark}
         config={{ format: (value: string) => (faviconDark ? value : "light") }}
         options={[
-          ["light", t("adminSettings.branding.faviconVariant.light")],
-          ["dark", t("adminSettings.branding.faviconVariant.dark")],
+          ["light", t("adminSettings.settings.faviconVariant.light")],
+          ["dark", t("adminSettings.settings.faviconVariant.dark")],
         ]}
       />
     </>
@@ -163,12 +150,13 @@ const SettingsForm = ({ settings }: Props) => {
     try {
       await updateSettings(data);
       // Reload the public settings store, which applies once the admin leaves the settings page.
-      await loadSettings();
-      toast.success(t("adminSettings.branding.success"), { autoClose: 2000 });
+      // Best effort, ignore errors.
+      await loadSettings().catch(() => {});
+      toast.success(t("adminSettings.success"), { autoClose: 2000 });
       // Admins are redirected here until the first save, so return them to the events list after it.
       if (!settings.saved) void navigate(paths.adminEventsList);
     } catch (err) {
-      toast.error(t(errorDesc<TKey>(err as ApiError, "adminSettings.branding.errors")), { autoClose: 5000 });
+      toast.error(t(errorDesc<TKey>(err as ApiError, "adminSettings.errors")), { autoClose: 5000 });
     }
   });
 
@@ -181,118 +169,132 @@ const SettingsForm = ({ settings }: Props) => {
               so it stays usable even if the previewed colors are unreadable. */}
           <PreviewBranding saved={settings.branding} />
           <h2>{t("adminSettings.texts.title")}</h2>
-          <TextField name="branding.headerTitle" label={t("adminSettings.branding.headerTitle")} maxLength={100} />
-          <TextField
+          <FieldRow
+            type="text"
+            name="branding.headerTitle"
+            label={t("adminSettings.settings.headerTitle")}
+            maxLength={100}
+          />
+          <FieldRow
+            type="text"
             name="branding.headerTitleShort"
-            label={t("adminSettings.branding.headerTitleShort")}
-            help={t("adminSettings.branding.headerTitleShort.help")}
+            label={t("adminSettings.settings.headerTitleShort")}
+            help={t("adminSettings.settings.headerTitleShort.help")}
             maxLength={100}
           />
-          <TextField
+          <FieldRow
+            type="text"
             name="branding.footerGdprText"
-            label={t("adminSettings.branding.footerGdprText")}
-            placeholder={t("adminSettings.branding.link.notShown")}
+            label={t("adminSettings.settings.footerGdprText")}
+            placeholder={t("adminSettings.link.notShown")}
+            maxLength={200}
           />
-          <TextField
+          <FieldRow
+            type="url"
             name="branding.footerGdprLink"
-            label={t("adminSettings.branding.footerGdprLink")}
-            placeholder={t("adminSettings.branding.link.notShown")}
+            label={t("adminSettings.settings.footerGdprLink")}
+            placeholder={t("adminSettings.link.notShown")}
             maxLength={500}
-            type="url"
           />
-          <TextField
+          <FieldRow
+            type="text"
             name="branding.footerHomeText"
-            label={t("adminSettings.branding.footerHomeText")}
-            placeholder={t("adminSettings.branding.link.notShown")}
+            label={t("adminSettings.settings.footerHomeText")}
+            placeholder={t("adminSettings.link.notShown")}
+            maxLength={200}
           />
-          <TextField
-            name="branding.footerHomeLink"
-            label={t("adminSettings.branding.footerHomeLink")}
-            placeholder={t("adminSettings.branding.link.notShown")}
-            maxLength={500}
+          <FieldRow
             type="url"
+            name="branding.footerHomeLink"
+            label={t("adminSettings.settings.footerHomeLink")}
+            placeholder={t("adminSettings.link.notShown")}
+            maxLength={500}
           />
-          <TextField
+          <FieldRow
+            type="text"
             name="branding.icalCalendarName"
-            label={t("adminSettings.branding.icalCalendarName")}
+            label={t("adminSettings.settings.icalCalendarName")}
             maxLength={100}
           />
-          <TextField
+          <FieldRow
+            type="email"
             name="branding.loginPlaceholderEmail"
-            label={t("adminSettings.branding.loginPlaceholderEmail")}
+            label={t("adminSettings.settings.loginPlaceholderEmail")}
             placeholder={defaultLoginPlaceholderEmail()}
             maxLength={200}
           />
           <h2>{t("adminSettings.mailFooter.title")}</h2>
-          <TextField
+          <p>{t("adminSettings.mailFooter.help")}</p>
+          <FieldRow
+            type="text"
             name="branding.mailFooterText"
-            label={t("adminSettings.branding.mailFooterText")}
-            placeholder={t("adminSettings.branding.link.notShown")}
+            label={t("adminSettings.settings.mailFooterText")}
+            placeholder={t("adminSettings.link.notShown")}
             maxLength={500}
           />
-          <TextField
-            name="branding.mailFooterLink"
-            label={t("adminSettings.branding.mailFooterLink")}
-            help={t("adminSettings.branding.mailFooterLink.help")}
-            placeholder={t("adminSettings.branding.link.notShown")}
-            maxLength={500}
+          <FieldRow
             type="url"
+            name="branding.mailFooterLink"
+            label={t("adminSettings.settings.mailFooterLink")}
+            help={t("adminSettings.settings.mailFooterLink.help")}
+            placeholder={t("adminSettings.link.notShown")}
+            maxLength={500}
           />
 
           <h2>{t("adminSettings.colors.title")}</h2>
           <ColorField
             name="branding.brandColor"
-            label={t("adminSettings.branding.brandColor")}
-            help={t("adminSettings.branding.brandColor.help")}
+            label={t("adminSettings.settings.brandColor")}
+            help={t("adminSettings.settings.brandColor.help")}
             defaultVariable="--ilmo-default-brand-color"
           />
           <ColorField
             name="branding.primaryColor"
-            label={t("adminSettings.branding.primaryColor")}
-            help={t("adminSettings.branding.primaryColor.help")}
+            label={t("adminSettings.settings.primaryColor")}
+            help={t("adminSettings.settings.primaryColor.help")}
             defaultVariable="--ilmo-default-primary-color"
             inheritFrom="branding.brandColor"
           />
           <ColorField
             name="branding.secondaryColor"
-            label={t("adminSettings.branding.secondaryColor")}
-            help={t("adminSettings.branding.secondaryColor.help")}
+            label={t("adminSettings.settings.secondaryColor")}
+            help={t("adminSettings.settings.secondaryColor.help")}
             defaultVariable="--ilmo-default-secondary-color"
           />
           <ColorField
             name="branding.successColor"
-            label={t("adminSettings.branding.successColor")}
-            help={t("adminSettings.branding.successColor.help")}
+            label={t("adminSettings.settings.successColor")}
+            help={t("adminSettings.settings.successColor.help")}
             defaultVariable="--ilmo-default-success-color"
           />
           <ColorField
             name="branding.infoColor"
-            label={t("adminSettings.branding.infoColor")}
-            help={t("adminSettings.branding.infoColor.help")}
+            label={t("adminSettings.settings.infoColor")}
+            help={t("adminSettings.settings.infoColor.help")}
             defaultVariable="--ilmo-default-info-color"
           />
           <ColorField
             name="branding.warningColor"
-            label={t("adminSettings.branding.warningColor")}
-            help={t("adminSettings.branding.warningColor.help")}
+            label={t("adminSettings.settings.warningColor")}
+            help={t("adminSettings.settings.warningColor.help")}
             defaultVariable="--ilmo-default-warning-color"
           />
           <ColorField
             name="branding.dangerColor"
-            label={t("adminSettings.branding.dangerColor")}
-            help={t("adminSettings.branding.dangerColor.help")}
+            label={t("adminSettings.settings.dangerColor")}
+            help={t("adminSettings.settings.dangerColor.help")}
             defaultVariable="--ilmo-default-danger-color"
           />
           <ColorField
             name="branding.subduedColor"
-            label={t("adminSettings.branding.subduedColor")}
-            help={t("adminSettings.branding.subduedColor.help")}
+            label={t("adminSettings.settings.subduedColor")}
+            help={t("adminSettings.settings.subduedColor.help")}
             defaultVariable="--ilmo-default-subdued-color"
           />
           <ColorField
             name="branding.subduedBgColor"
-            label={t("adminSettings.branding.subduedBgColor")}
-            help={t("adminSettings.branding.subduedBgColor.help")}
+            label={t("adminSettings.settings.subduedBgColor")}
+            help={t("adminSettings.settings.subduedBgColor.help")}
             defaultVariable="--ilmo-default-subdued-bg-color"
           />
 
@@ -300,23 +302,24 @@ const SettingsForm = ({ settings }: Props) => {
           <ImageFields />
 
           <h2>{t("adminSettings.regional.title")}</h2>
+          <p>{t("adminSettings.regional.help")}</p>
           <FieldRow
             name="timezone"
-            label={t("adminSettings.regional.timezone")}
-            help={t("adminSettings.regional.timezone.help")}
+            label={t("adminSettings.settings.timezone")}
+            help={t("adminSettings.settings.timezone.help")}
             as={SelectBox}
             options={timezoneOptions}
           />
           <FieldRow
             name="defaultLanguage"
-            label={t("adminSettings.regional.defaultLanguage")}
-            help={t("adminSettings.regional.defaultLanguage.help")}
+            label={t("adminSettings.settings.defaultLanguage")}
+            help={t("adminSettings.settings.defaultLanguage.help")}
             as={SelectBox}
             options={languageOptions}
           />
 
           <Button type="submit" variant="primary" disabled={submitting}>
-            {submitting ? <Spinner animation="border" /> : t("adminSettings.branding.submit")}
+            {submitting ? <Spinner animation="border" /> : t("adminSettings.submit")}
           </Button>
         </BsForm>
       )}

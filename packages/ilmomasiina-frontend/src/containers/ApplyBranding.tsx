@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 import type { BrandingSettings } from "@tietokilta/ilmomasiina-models";
 import { useBranding, useSettingsStore } from "../modules/settings";
@@ -19,8 +19,15 @@ const appliedColorVariables: Record<ThemeColorName, string[]> = {
   "subdued-bg": [],
 };
 
-/** The icon <link> elements from index.html, removed from the DOM while a favicon is previewed. */
-let defaultIconLinks: HTMLLinkElement[] | null = null;
+/** The icon <link> elements that are added while a favicon is previewed. */
+const lightIconLink = document.querySelector<HTMLLinkElement>(
+  'link[rel~="icon"][media="(prefers-color-scheme: light)"]',
+);
+const darkIconLink = document.querySelector<HTMLLinkElement>('link[rel~="icon"][media="(prefers-color-scheme: dark)"]');
+
+/** The icon <link> hrefs from index.html, removed from the DOM while a favicon is previewed. */
+const originalLightIconHref = lightIconLink?.href;
+const originalDarkIconHref = darkIconLink?.href;
 
 /** Applies a theme color by overriding its CSS variables on <html>, or removes the overrides if `color` is
  * null, returning to the compiled defaults declared in `styles/_branding.scss`.
@@ -49,33 +56,41 @@ function applyThemeColorMeta(brandColor: string | null) {
   }
 }
 
+function applyFavicon(link: HTMLLinkElement | null, favicon?: string | null) {
+  if (link) {
+    if (favicon) {
+      link.href = favicon; // eslint-disable-line no-param-reassign
+      if (!link.isConnected) document.head.appendChild(link);
+    } else {
+      link.remove();
+    }
+  }
+}
+
 /** Replaces the favicon links from index.html with the unsaved images while previewing, and back when done.
  * Links are removed if the corresponding favicon is.
  */
-function applyFaviconPreview(preview: BrandingSettings | null) {
-  if (defaultIconLinks === null) {
-    defaultIconLinks = Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'));
-  }
+function useFaviconPreview(preview: BrandingSettings | null) {
+  const previewing = !!preview;
 
-  for (const link of document.head.querySelectorAll('link[rel~="icon"]')) link.remove();
-  if (preview) {
-    const light = preview.favicon ?? preview.logo;
-    const dark = preview.faviconDark ?? light;
-    for (const [color, favicon] of [
-      ["light", light],
-      ["dark", dark],
-    ] as const) {
-      if (favicon) {
-        const link = document.createElement("link");
-        link.rel = "icon";
-        link.href = favicon;
-        link.media = `(prefers-color-scheme: ${color})`;
-        document.head.appendChild(link);
-      }
+  // Update the favicon links while previewing.
+  useLayoutEffect(() => {
+    if (previewing) {
+      applyFavicon(lightIconLink, preview.favicon ?? preview.logo);
+      applyFavicon(darkIconLink, preview.faviconDark ?? preview.favicon ?? preview.logo);
     }
-  } else {
-    for (const link of defaultIconLinks) document.head.appendChild(link);
-  }
+  }, [previewing, preview?.favicon, preview?.faviconDark, preview?.logo]);
+
+  // Restore them when previewing ends. Separate effect to avoid unnecessary restores when the preview changes.
+  useLayoutEffect(
+    () => () => {
+      if (previewing) {
+        applyFavicon(lightIconLink, originalLightIconHref);
+        applyFavicon(darkIconLink, originalDarkIconHref);
+      }
+    },
+    [previewing],
+  );
 }
 
 /** Applies the parts of the branding that live outside React: the theme colors (as CSS variables), the document
@@ -86,7 +101,7 @@ export default function ApplyBranding() {
   const branding = useBranding();
   const preview = useSettingsStore((state) => state.preview);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyThemeColor("brand", branding.brandColor);
     applyThemeColor("primary", branding.primaryColor ?? branding.brandColor);
     applyThemeColor("secondary", branding.secondaryColor);
@@ -99,7 +114,7 @@ export default function ApplyBranding() {
     applyThemeColorMeta(branding.brandColor);
   }, [branding]);
 
-  useEffect(() => applyFaviconPreview(preview), [preview]);
+  useFaviconPreview(preview);
 
   return null;
 }

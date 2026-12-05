@@ -7,8 +7,6 @@ RUN apk add --no-cache brotli
 # Build-time env variables
 ARG SENTRY_DSN
 ARG PATH_PREFIX
-ARG API_URL
-ARG FRONTENDS
 
 WORKDIR /opt/ilmomasiina
 

@@ -2,10 +2,9 @@ import dotenvFlow from "dotenv-flow";
 import path from "path";
 import Value from "typebox/value";
 
-import { type SettingsUpdateBody, settingsUpdateBody } from "@tietokilta/ilmomasiina-models";
+import { type FlatSettingsKey, type SettingsUpdateBody, settingsUpdateBody } from "@tietokilta/ilmomasiina-models";
 import { FrontendsConfig, frontendsSchema, stripeBrandingSchema } from "./configSchemas";
 import i18n, { i18nResources, knownLanguages } from "./i18n";
-import type { FlatSettingsKey } from "./models/setting";
 import { envBoolean, envEnum, envInteger, envJson, envString, frontendFilesPath } from "./util/config";
 import { isValidTimezone } from "./util/timezone";
 

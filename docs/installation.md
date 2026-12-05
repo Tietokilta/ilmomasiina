@@ -11,21 +11,14 @@ both for [production](#production) and [development](#development).
 ## Customization
 
 > [!IMPORTANT]
-> **Branding no longer requires a custom container!** Starting with Ilmomasiina 3.0,
-> most settings are customizable on the Settings page of the admin UI. The `BRANDING_*`, `APP_TIMEZONE`,
-> and `DEFAULT_LANGUAGE` variables are only used as defaults by the backend and have no effect once imported
-> to the database on first run.
+> **If you only wish to change colors, images and texts, do not fork our repo!** Starting with Ilmomasiina 3.0,
+> most settings are customizable on the Settings page of the admin UI. See the changelog for migration
+> instructions.
 
-The following customizations still require pre-build modifications and/or building a custom Docker image
-(if using Docker):
+If you want to host Ilmomasiina in a subfolder like `https://your.domain/ilmo`, instead of directly at
+`https://ilmo.your.domain/`, you still need to rebuild the container yourself.
 
-| What to customize | Where |
-|-|-|
-| Hosting in a subfolder instead of directly at `https://ilmo.your.domain/` | build args (`PATH_PREFIX`) |
-| Translations | `packages/ilmomasiina-*/src/locales/*.json` |
-
-How build arguments are passed depends on your build method.
-See [hacking.md](./hacking.md#building-docker-images) for further instructions if you need to change these.
+See [hacking.md](./hacking.md#hosting-in-a-subfolder) for more details.
 
 ## Production
 
@@ -185,11 +178,8 @@ B-tier App Service Plans have been tried and at least B1 doesn't seem to handle 
         - *Options:* Single Container
         - *Image Source:* Private Registry
         - *Server URL:* `https://ghcr.io`
-        - *Image and tag:*
-          - Non-customized Tietokilta image, latest stable version: `tietokilta/ilmomasiina:latest`
-          - Non-customized Tietokilta image, pinned version: `tietokilta/ilmomasiina:2.0.0` (example)
-          - Customized image, built in CI or uploaded by you: `yourorg/ilmomasiina:latest` (example)
-        - If you use Docker Hub or Azure Container Registry, change these accordingly
+        - *Image and tag:*  `tietokilta/ilmomasiina:latest`
+          - This runs the latest stable version. If you want to pin a specific version, replace `latest` with the version, e.g. `3.0.0`.
     - *Networking* step:
         - *Enable public access:* On
     - *Monitoring* and *Tags* can be skipped
@@ -215,29 +205,22 @@ You can use Docker Compose to run both a database and production container local
 **Currently, we don't actively test this configuration.**
 
 1. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin and read the instructions within.
-2. **Optional:** Modify `args` in `docker-compose.prod.yml` for frontend customization.
-3. **Optional:** Make [customizations](#customization) in other files if necessary.
-4. Run `docker-compose -f docker-compose.prod.yml up` manually or e.g. via `systemd`.
-5. Access the app at <http://localhost:8000>.
+2. Run `docker-compose -f docker-compose.prod.yml up` manually or e.g. via `systemd`.
+3. Access the app at <http://localhost:8000>.
 
 ### Docker (manual)
 
 If you don't want to use Docker Compose, or already have a database, you can run a plain Docker container locally.
 
 1. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin and read the instructions within.
-2. **Optional:** Make [customizations](#customization) in other files if necessary.
-    - After this, build your customized image via [GitHub Actions](#github-actions) or [locally](#local-docker-build).
-3. Run the container manually or with e.g. `systemd`.
+2. Run the container manually or with e.g. `systemd`.
       ```
       docker run -it --rm --init --env-file=.env -p 3000:3000 ghcr.io/tietokilta/ilmomasiina:latest
       ```
     - You might have to add stuff here to e.g. allow database connections.
       - In particular, `--network host` allows connecting to a database running on `localhost` on the host machine. Remove `-p 3000:3000` when using this.
-    - This runs a non-customized Tietokilta image from the latest stable version. For other options, replace `ghcr.io/tietokilta/ilmomasiina:latest` with:
-      - Non-customized Tietokilta image, pinned version: `ghcr.io/tietokilta/ilmomasiina:2.0.0` (example)
-      - Customized image, built in CI or uploaded by you: `ghcr.io/yourorg/ilmomasiina:latest` (example)
-      - Locally built image: `ilmomasiina` (what was after `-t` in `docker build`)
-4. Access the app at <http://localhost:3000>.
+    - This runs the latest stable version. If you want to pin a specific version, replace `latest` with the version, e.g. `3.0.0`.
+3. Access the app at <http://localhost:3000>.
 
 ### Running without Docker
 
@@ -247,14 +230,14 @@ as issues in your own environment are much more likely to affect Ilmomasiina.**
 1. Install a suitable Node version (e.g. using nvm).
 2. Run `corepack enable`, then `pnpm install --frozen-lockfile` to setup cross-dependencies
    between packages and install other dependencies.
-3. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin and read the instructions within.
-4. **Optional:** Make [customizations](#customization) in other files if necessary.
-5. Run `npm run clean` followed by `npm run build`.
-6. Use e.g. `systemd` or `pm2` (`npm install -g pm2`) to run the server process:
+3. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin
+   and read the instructions within.
+4. Run `npm run clean` followed by `npm run build`.
+5. Use e.g. `systemd` or `pm2` (`npm install -g pm2`) to run the server process:
     ```
     node packages/ilmomasiina-backend/dist/bin/server.js
     ```
-7. Access the app at <http://localhost:3000>.
+6. Access the app at <http://localhost:3000>.
 
 ### Reverse proxy
 

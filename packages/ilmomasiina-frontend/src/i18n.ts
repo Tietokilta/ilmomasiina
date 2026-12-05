@@ -24,6 +24,10 @@ export function initI18n(defaultLanguage: string) {
       fallbackLng: defaultLanguage,
       defaultNS,
       supportedLngs: knownLanguages,
+      detection: {
+        // The default order ends with the static <html lang>, which would always match before fallbackLng.
+        order: ["querystring", "localStorage", "navigator"],
+      },
       interpolation: {
         // for React
         escapeValue: false,

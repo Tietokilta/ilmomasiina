@@ -3,9 +3,8 @@ import { Static, Type } from "typebox";
 import Value from "typebox/value";
 
 import {
-  type AdminSettings,
   brandingKeys,
-  type BrandingSettings,
+  type FlatSettingsKey,
   frontendSettings,
   type SettingsUpdateBody,
   settingsUpdateBody,
@@ -13,24 +12,17 @@ import {
 import config from "../config";
 import { isKnownLanguage } from "../i18n";
 import { decodeDataUrl } from "../util/dataUrl";
-import generateIcons from "../util/icons";
+import generateIcons, { generatedIcons } from "../util/icons";
 import { InvalidLanguage, InvalidTimezone } from "../util/settingsErrors";
 import { isValidTimezone } from "../util/timezone";
 
 /** Key of the row holding the admin-editable settings. */
 const SETTINGS_KEY = "settings";
 
-const generatedIcon = Type.Union([Type.String(), Type.Null()], { default: null });
-
 /** Settings as stored in the database: the editable settings plus values derived from them on save. */
-const storedSettings = Type.Object({
-  ...settingsUpdateBody.properties,
+const storedSettings = Type.Interface([settingsUpdateBody], {
   logoPath: frontendSettings.properties.logoPath,
-  /** Icons generated from the favicons or logo, as data URLs. */
-  generatedIcons: Type.Object(
-    { ico: generatedIcon, light: generatedIcon, dark: generatedIcon, appleTouch: generatedIcon },
-    { default: {} },
-  ),
+  generatedIcons,
   /** Whether the settings have been saved by an admin. False if they are only imported from environment variables. */
   saved: Type.Boolean({ default: false }),
 });
@@ -63,8 +55,6 @@ export async function prepareSettings(value: SettingsUpdateBody, saved: boolean)
     saved,
   };
 }
-
-export type FlatSettingsKey = keyof AdminSettings | keyof BrandingSettings;
 
 /** Returns the names of the editable settings that differ between `a` and `b`. Branding keys are not prefixed. */
 export function changedSettings(a: SettingsUpdateBody, b: SettingsUpdateBody): FlatSettingsKey[] {
