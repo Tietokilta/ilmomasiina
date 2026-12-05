@@ -1,22 +1,21 @@
 @use "definitions" as *;
 
-// Map react-widgets variables to Bootstrap theme
+// Map react-widgets variables to Bootstrap theme. Theme colors use the runtime variables, like
+// the matching Bootstrap components in _branding.scss.
 @use "react-widgets/scss/styles.scss" with (
   $widget-bg: $input-bg,
   $widget-disabled-bg: $input-disabled-bg,
   $widget-border-color: $input-border-color,
-  $widget-focus-box-shadow: $input-focus-box-shadow,
-
+  $widget-focus-box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-primary-rgb), 0.25),
   $input-bg: $input-bg,
   $input-disabled-bg: $input-disabled-bg,
   $input-color: $input-color,
   $input-placeholder-color: $input-placeholder-color,
   $input-disabled-placeholder-color: $input-placeholder-color,
   $input-border-color: $input-border-color,
-  $input-focus-border-color: $input-focus-border-color,
-
-  $list-selected-bg: $dropdown-link-active-bg,
-  $list-selected-color: $dropdown-link-active-color,
+  $input-focus-border-color: var(--ilmo-primary-focus-border),
+  $list-selected-bg: var(--bs-primary),
+  $list-selected-color: var(--ilmo-primary-contrast),
   $list-focus-bg: $dropdown-link-hover-bg,
   $list-focus-color: $dropdown-link-hover-color,
 

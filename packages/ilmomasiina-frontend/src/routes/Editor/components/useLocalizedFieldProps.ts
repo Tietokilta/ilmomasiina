@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import useStore from "../../../modules/store";
-import { useFieldValue } from "./hooks";
+import { useFieldValue } from "../../../utils/fieldHooks";
 
 export type FieldLocalizationOptions = {
   /** If true, show the unlocalized value as placeholder. */

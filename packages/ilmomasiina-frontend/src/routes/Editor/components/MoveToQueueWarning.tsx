@@ -29,7 +29,7 @@ const MoveToQueueWarning = ({ onProceed }: Props) => {
         <p>{t("editor.moveToQueue.info2")}</p>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="muted" onClick={moveToQueueCanceled}>
+        <Button variant="link" onClick={moveToQueueCanceled}>
           {t("editor.moveToQueue.action.cancel")}
         </Button>
         <Button variant="danger" onClick={proceed}>

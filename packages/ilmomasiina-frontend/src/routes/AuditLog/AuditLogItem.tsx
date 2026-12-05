@@ -5,6 +5,7 @@ import { Link } from "react-router";
 
 import type { AuditLogItemSchema } from "@tietokilta/ilmomasiina-models";
 import { AuditEvent } from "@tietokilta/ilmomasiina-models";
+import type { TKey } from "../../i18n";
 import paths from "../../paths";
 import { useActionDateTimeFormatter } from "../../utils/dateFormat";
 
@@ -29,7 +30,8 @@ const ACTION_STRINGS = {
   [AuditEvent.START_PAYMENT]: "auditLog.description.startPayment",
   [AuditEvent.COMPLETE_PAYMENT]: "auditLog.description.completePayment",
   [AuditEvent.EXPIRE_PAYMENT]: "auditLog.description.expirePayment",
-} as const;
+  [AuditEvent.EDIT_SETTINGS]: "auditLog.description.editSettings",
+} as const satisfies Record<AuditEvent, TKey>;
 
 function useItemDescription(item: AuditLogItemSchema) {
   const { t } = useTranslation();
@@ -79,6 +81,10 @@ function useItemDescription(item: AuditLogItemSchema) {
     case AuditEvent.DELETE_USER:
     case AuditEvent.RESET_PASSWORD:
       return t(ACTION_STRINGS[item.action], { user: extra.email });
+    case AuditEvent.EDIT_SETTINGS:
+      return t(ACTION_STRINGS[item.action], {
+        changed: Array.isArray(extra.changed) ? extra.changed.join(", ") : "",
+      });
     default:
       return item.action in ACTION_STRINGS
         ? t(ACTION_STRINGS[item.action])

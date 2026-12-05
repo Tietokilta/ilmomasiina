@@ -1,7 +1,9 @@
 import { useDocumentTitle } from "usehooks-ts";
 
-import branding from "../branding";
+import { useBranding } from "../modules/settings";
 
 export default function useBrandedDocumentTitle(title: string | undefined) {
-  useDocumentTitle(title ? `${title} - ${branding.headerTitleShort}` : branding.headerTitleShort);
+  const { headerTitleShort, headerTitle } = useBranding();
+  const brand = headerTitleShort || headerTitle;
+  useDocumentTitle(title ? `${title} - ${brand}` : brand);
 }

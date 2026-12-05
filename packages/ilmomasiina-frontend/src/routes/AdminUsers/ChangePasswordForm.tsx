@@ -29,17 +29,17 @@ const MIN_PASSWORD_LENGTH = 10;
 function validate(values: FormData) {
   const errors: Partial<FormData> = {};
   if (!values.oldPassword) {
-    errors.oldPassword = i18n.t("adminUsers.changePassword.errors.required");
+    errors.oldPassword = i18n.t("form.errors.required");
   }
   if (!values.newPassword) {
-    errors.newPassword = i18n.t("adminUsers.changePassword.errors.required");
+    errors.newPassword = i18n.t("form.errors.required");
   } else if (values.newPassword.length < MIN_PASSWORD_LENGTH) {
     errors.newPassword = i18n.t("adminUsers.changePassword.errors.minLength", {
       number: MIN_PASSWORD_LENGTH,
     });
   }
   if (!values.newPasswordVerify) {
-    errors.newPasswordVerify = i18n.t("adminUsers.changePassword.errors.required");
+    errors.newPasswordVerify = i18n.t("form.errors.required");
   } else if (values.newPassword && values.newPassword !== values.newPasswordVerify) {
     errors.newPasswordVerify = i18n.t("adminUsers.changePassword.errors.verifyMatch");
   }
@@ -83,7 +83,7 @@ const ChangePasswordForm = () => {
               <FormControl {...input} type="password" required isInvalid={touched && !!error} placeholder="••••••••" />
             )}
           </FieldFormGroup>
-          <Button type="submit" variant="secondary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? <Spinner animation="border" /> : t("adminUsers.changePassword.submit")}
           </Button>
         </BsForm>

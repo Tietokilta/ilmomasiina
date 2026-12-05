@@ -12,6 +12,7 @@ import {
   SingleEventState,
 } from "@tietokilta/ilmomasiina-client";
 import type { EditorEvent } from "../../../modules/editor/types";
+import { useCurrency } from "../../../modules/settings";
 import useStore from "../../../modules/store";
 import EditForm from "../../EditSignup/components/EditForm";
 import EventDescription from "../../SingleEvent/components/EventDescription";
@@ -19,12 +20,17 @@ import SignupCountdown from "../../SingleEvent/components/SignupCountdown";
 import LanguageSelect from "./LanguageSelect";
 import { editorEventToUserEvent, previewDummySignup } from "./userComponentInterop";
 
+// The previewed components' styles are normally imported by their routes, which may not have been loaded yet.
+import "../../EditSignup/EditSignup.scss";
+import "../../SingleEvent/SingleEvent.scss";
+
 const PreviewTab = () => {
   const { values } = useFormState<EditorEvent>();
   const [previewingForm, setPreviewingForm] = useState(false);
   const [now] = useState(() => Date.now()); // eslint-disable-line react/hook-use-state
   const { i18n, t } = useTranslation();
   const selectedLanguage = useStore((state) => state.editor.selectedLanguage);
+  const currency = useCurrency();
 
   const previewI18n = useMemo(() => i18n.cloneInstance({ lng: selectedLanguage }), [i18n, selectedLanguage]);
 
@@ -32,7 +38,7 @@ const PreviewTab = () => {
   const [singleEventCtx, editSignupCtx] = useMemo((): [SingleEventState, EditSignupState] => {
     const convertedEvent = editorEventToUserEvent(values);
     const localizedEvent = getLocalizedEvent(convertedEvent, selectedLanguage);
-    const signup = previewDummySignup(convertedEvent);
+    const signup = previewDummySignup(convertedEvent, currency);
     return [
       {
         pending: false,
@@ -61,7 +67,7 @@ const PreviewTab = () => {
         preview: { setPreviewingForm },
       },
     ];
-  }, [values, selectedLanguage, now]);
+  }, [values, selectedLanguage, now, currency]);
 
   return (
     <>

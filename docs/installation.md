@@ -3,90 +3,31 @@
 This file contains installation and customization instructions for Ilmomasiina,
 both for [production](#production) and [development](#development).
 
-## Customization
-
 > [!IMPORTANT]
 > The `dev` branch is currently used for major changes upcoming to Ilmomasiina 3.0. Significant instability and
 > breaking changes are expected. If you maintain a fork of Ilmomasiina, we **strongly recommend** tracking `2.x` until
 > 3.0 is more stable.
->
-> We expect to release a version of Ilmomasiina 2.x in 2026 that will allow making most customizations from the UI,
-> removing the need for most users to fork Ilmomasiina.
 
-If you want to change any of the following, you'll need to modify the code slightly and
-build your own Docker image (if using Docker):
+## Customization
 
-| What to customize | Where |
-|-|-|
-| Hosting in a subfolder instead of directly at `https://ilmo.your.domain/` | build args |
-| Colors | [`packages/ilmomasiina-frontend/src/styles/_definitions.scss`](../packages/ilmomasiina-frontend/src/styles/_definitions.scss) |
-| Header logo | `packages/ilmomasiina-frontend/src/assets/logo.svg` (can also be disabled from `_definitions.scss`) |
-| Favicon | `packages/ilmomasiina-frontend/public/*.png` |
-| Header title | build args or [`packages/ilmomasiina-frontend/src/branding.ts`](../packages/ilmomasiina-frontend/src/branding.ts) |
-| Footer links | build args or [`packages/ilmomasiina-frontend/src/branding.ts`](../packages/ilmomasiina-frontend/src/branding.ts) |
-| Translations | `packages/ilmomasiina-*/src/locales/*.json` |
-| Timezone | build args |
-| Default language | build args |
-| Payment currency | build args |
+> [!IMPORTANT]
+> **If you only wish to change colors, images and texts, do not fork our repo!** Starting with Ilmomasiina 3.0,
+> most settings are customizable on the Settings page of the admin UI. See the changelog for migration
+> instructions.
 
-You can of course make further UI changes, but that is not documented.
+If you want to host Ilmomasiina in a subfolder like `https://your.domain/ilmo`, instead of directly at
+`https://ilmo.your.domain/`, you still need to rebuild the container yourself.
 
-How build arguments are passed depends on your build method:
-- [GitHub Actions](#github-actions): Workflow YAML file
-- [Docker Compose](#docker-compose): Compose YAML file
-- [Local Docker build](#local-docker-build): build command
-
-**Note:** If you fix bugs or add functionality, it would be *very* appreciated to
-create a pull request to the Tietokilta repository so we can potentially integrate them
-in our version. That also reduces your maintenance work when upgrading.
-
-### Building customized Docker images
-
-#### GitHub Actions
-
-The easiest way to build and host your Docker image is using GitHub Actions. Your public repos
-have free Actions time. The repository contains a workflow called
-[`docker-build.yml`](../.github/workflows//docker-build.yml) that can easily be customized with
-variables to build and push an image for your organization.
-
-Simply [enable GitHub Actions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#managing-github-actions-permissions-for-your-repository)
-for your fork and modify `docker-build.yml` as instructed in comments:
-
-- Update `env` block as necessary.
-- Change the repository names in `jobs.docker.if` to ensure the workflow runs;
-  it's automatically disabled on forks to avoid unnecessary errors.
-- Change other conditions in `on` and `jobs.docker.if` if you want to build on branch pushes
-  or a different tag pattern. The `docker` is otherwise set up for either approach.
-
-#### Local Docker build
-
-You can of course also build images locally.
-
-Variables in `.env.example` can be passed as build args, though don't include secrets there.
-Anything that *requires frontend rebuild* needs to be passed as a build arg and won't work as a normal env variable.
-
-```
-docker build \
-  --build-arg BRANDING_HEADER_TITLE_TEXT='Kilta ry ilmomasiina' \
-  --build-arg BRANDING_HEADER_TITLE_TEXT_SHORT='Ilmomasiina' \
-  --build-arg BRANDING_FOOTER_GDPR_TEXT='Tietosuoja' \
-  --build-arg BRANDING_FOOTER_GDPR_LINK='https://example.com' \
-  --build-arg BRANDING_FOOTER_HOME_TEXT='Kotisivu' \
-  --build-arg BRANDING_FOOTER_HOME_LINK='https://example.com' \
-  --build-arg BRANDING_LOGIN_PLACEHOLDER_EMAIL='admin@example.com' \
-  -t ilmomasiina .
-```
-
-You can then use `docker push` to a host of your choice, or run the container locally.
+See [hacking.md](./hacking.md#hosting-in-a-subfolder) for more details.
 
 ## Production
 
 There are a few ways to run Ilmomasiina in production:
 
 - [Docker as Azure Web App](#azure) (used by Tietokilta)
-- [Docker without Azure](#docker-manual) (same setup, should work)
-- [Docker Compose](#docker-compose) (currently untested)
-- [Without Docker](#running-without-docker) (not recommended)
+- [Docker locally](#docker-manual) (same setup, should work)
+- [Docker Compose locally](#docker-compose) (currently untested)
+- [Without Docker](#running-without-docker) (not recommended in production)
 
 Other prerequisites:
 
@@ -237,11 +178,8 @@ B-tier App Service Plans have been tried and at least B1 doesn't seem to handle 
         - *Options:* Single Container
         - *Image Source:* Private Registry
         - *Server URL:* `https://ghcr.io`
-        - *Image and tag:*
-          - Non-customized Tietokilta image, latest stable version: `tietokilta/ilmomasiina:latest`
-          - Non-customized Tietokilta image, pinned version: `tietokilta/ilmomasiina:2.0.0` (example)
-          - Customized image, built in CI or uploaded by you: `yourorg/ilmomasiina:latest` (example)
-        - If you use Docker Hub or Azure Container Registry, change these accordingly
+        - *Image and tag:*  `tietokilta/ilmomasiina:latest`
+          - This runs the latest stable version. If you want to pin a specific version, replace `latest` with the version, e.g. `3.0.0`.
     - *Networking* step:
         - *Enable public access:* On
     - *Monitoring* and *Tags* can be skipped
@@ -258,7 +196,6 @@ B-tier App Service Plans have been tried and at least B1 doesn't seem to handle 
     - `MAIL_FROM` = "From" email for system messages
     - `MAILGUN_*` **or** `SMTP_*` for email credentials (see [_Email sending_](#email-sending))
     - `BASE_URL` = `https://{your-app-name}.azurewebsites.net/`
-    - `BRANDING_MAIL_FOOTER_TEXT` and `BRANDING_MAIL_FOOTER_LINK` (may be empty)
 7. Access the app at `https://{your-app-name}.azurewebsites.net/`.
     - If something is broken, check the *Log stream* page or read logs via `https://{your-app-name}.scm.azurewebsites.net/`.
 
@@ -268,45 +205,39 @@ You can use Docker Compose to run both a database and production container local
 **Currently, we don't actively test this configuration.**
 
 1. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin and read the instructions within.
-2. **Optional:** Modify `args` in `docker-compose.prod.yml` for frontend customization.
-3. **Optional:** Make [customizations](#customization) in other files if necessary.
-4. Run `docker-compose -f docker-compose.prod.yml up` manually or e.g. via `systemd`.
-5. Access the app at <http://localhost:8000>.
+2. Run `docker-compose -f docker-compose.prod.yml up` manually or e.g. via `systemd`.
+3. Access the app at <http://localhost:8000>.
 
 ### Docker (manual)
 
 If you don't want to use Docker Compose, or already have a database, you can run a plain Docker container locally.
 
 1. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin and read the instructions within.
-2. **Optional:** Make [customizations](#customization) in other files if necessary.
-    - After this, build your customized image via [GitHub Actions](#github-actions) or [locally](#local-docker-build).
-3. Run the container manually or with e.g. `systemd`.
+2. Run the container manually or with e.g. `systemd`.
       ```
       docker run -it --rm --init --env-file=.env -p 3000:3000 ghcr.io/tietokilta/ilmomasiina:latest
       ```
     - You might have to add stuff here to e.g. allow database connections.
       - In particular, `--network host` allows connecting to a database running on `localhost` on the host machine. Remove `-p 3000:3000` when using this.
-    - This runs a non-customized Tietokilta image from the latest stable version. For other options, replace `ghcr.io/tietokilta/ilmomasiina:latest` with:
-      - Non-customized Tietokilta image, pinned version: `ghcr.io/tietokilta/ilmomasiina:2.0.0` (example)
-      - Customized image, built in CI or uploaded by you: `ghcr.io/yourorg/ilmomasiina:latest` (example)
-      - Locally built image: `ilmomasiina` (what was after `-t` in `docker build`)
-4. Access the app at <http://localhost:3000>.
+    - This runs the latest stable version. If you want to pin a specific version, replace `latest` with the version, e.g. `3.0.0`.
+3. Access the app at <http://localhost:3000>.
 
 ### Running without Docker
 
-You can also set up a production deployment without Docker. **This method is not recommended.**
+You can also set up a production deployment without Docker. **This method is not recommended in production,
+as issues in your own environment are much more likely to affect Ilmomasiina.**
 
 1. Install a suitable Node version (e.g. using nvm).
-2. Run `corepack enable`, then `pnpm install --frozen-lockfile` to setup cross-dependencies.
+2. Run `corepack enable`, then `pnpm install --frozen-lockfile` to setup cross-dependencies
    between packages and install other dependencies.
-3. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin and read the instructions within.
-4. **Optional:** Make [customizations](#customization) in other files if necessary.
-5. Run `npm run clean` followed by `npm run build`.
-6. Use e.g. `systemd` or `pm2` (`npm install -g pm2`) to run the server process:
+3. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin
+   and read the instructions within.
+4. Run `npm run clean` followed by `npm run build`.
+5. Use e.g. `systemd` or `pm2` (`npm install -g pm2`) to run the server process:
     ```
     node packages/ilmomasiina-backend/dist/bin/server.js
     ```
-7. Access the app at <http://localhost:3000>.
+6. Access the app at <http://localhost:3000>.
 
 ### Reverse proxy
 
@@ -419,6 +350,6 @@ To run tests, you'll likely want another test database so test data doesn't clut
     THIS_IS_A_TEST_DB_AND_CAN_BE_WIPED=1
     ```
     - The latter line is required to avoid accidental loss of data, because the test suite truncates all database
-      tables whenever you run `npm test`. **Make absolutely sure you're not using an important database for testing.**
+      tables whenever you run `pnpm test`. **Make absolutely sure you're not using an important database for testing.**
       You most likely want to move your regular database configs to `.env.development` or `.env.production`, and copy
       the necessary bits over to `.env.test`.

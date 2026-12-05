@@ -17,8 +17,10 @@ import deleteUnconfirmedSignups from "./cron/deleteUnconfirmedSignups";
 import removeDeletedData from "./cron/removeDeletedData";
 import enforceHTTPS from "./enforceHTTPS";
 import setupDatabase from "./models";
+import { Setting } from "./models/setting";
 import setupRoutes from "./routes";
 import { isInitialSetupDone } from "./routes/admin/users/createInitialUser";
+import { sendAppleTouchIcon, sendFaviconIco } from "./routes/branding";
 
 // Disable type coercion for request bodies - we don't need it, and it breaks stuff like anyOf
 const bodyCompiler = new Ajv({
@@ -41,6 +43,22 @@ ajvFormats(defaultCompiler);
 
 export default async function initApp(): Promise<FastifyInstance> {
   await setupDatabase();
+
+  // Settings environment variables are only imported once. If they have been changed since, the admin has likely missed
+  // the notice in the admin interface, so refuse to start instead of silently ignoring the changes.
+  if (config.settingsEnvVariables.size > 0) {
+    const changedKeys = await Setting.getChangedKeysIfNeverSaved();
+    // Only throw an error if the environment variables are actually changed, not just removed, which also reverts
+    // defaultSettings to their compiled-in values).
+    const changedInEnv = changedKeys.map((key) => config.settingsEnvVariables.get(key)).filter(Boolean);
+    if (changedInEnv.length) {
+      throw new Error(
+        `Environment variables have changed since they were imported to the database: ${changedInEnv.join(", ")}. ` +
+          "These environment variables are no longer used. Remove them from the server environment, " +
+          "then restart the server, log in to the admin interface and edit the settings there.",
+      );
+    }
+  }
 
   const server = fastify({
     trustProxy: config.isAzure || config.trustProxy, // Get IPs from X-Forwarded-For
@@ -108,6 +126,9 @@ export default async function initApp(): Promise<FastifyInstance> {
         }
       },
     });
+    // Clients may request these from the site root regardless of the <link> tags in index.html.
+    server.get("/favicon.ico", sendFaviconIco);
+    server.get("/apple-touch-icon.png", sendAppleTouchIcon);
     server.get("*", (_req, reply) => {
       reply.sendFile("index.html");
     });

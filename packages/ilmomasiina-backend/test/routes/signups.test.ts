@@ -10,7 +10,7 @@ describe("getSignupForEdit", () => {
   test("returns signup for editing", async () => {
     const event = await testEvent({}, { payments: PaymentMode.ONLINE });
     const [signup] = await testSignups({ event, count: 1, confirmed: true });
-    const quota = await signup.getQuota();
+    const quota = (await signup.getQuota())!;
     const answers = await signup.getAnswers();
 
     const [data, response] = await api.fetchSignupForEdit(signup.id);

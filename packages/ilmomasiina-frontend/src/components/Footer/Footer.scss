@@ -1,9 +1,7 @@
-@use "../../styles/definitions" as *;
-
 footer {
   padding: 1em 0;
-  background: $secondary-background;
-  color: $secondary-text-color;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
 
   .container {
     display: flex;

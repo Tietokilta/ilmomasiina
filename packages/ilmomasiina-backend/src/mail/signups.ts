@@ -7,7 +7,8 @@ import { Event } from "../models/event";
 import { Payment } from "../models/payment";
 import { Signup } from "../models/signup";
 import { generateToken } from "../routes/signups/editTokens";
-import EmailService, { ConfirmationMailParams, PaymentMailParams, QueueMailParams } from ".";
+import { getTimezone } from "../settings";
+import EmailService, { ConfirmationMailParams, getLanguage, PaymentMailParams, QueueMailParams } from ".";
 
 /**
  * In test mode, we want to "send" emails synchronously so that we can verify the mock emails.
@@ -27,11 +28,17 @@ function sendSynchronouslyInTest<A extends unknown[]>(
   };
 }
 
+async function formatDate(date: Date | null, lng: string): Promise<string | null> {
+  if (!date) return null;
+  const dateFormat = i18n.t("dateFormat.general", { lng });
+  return moment(date)
+    .tz(await getTimezone())
+    .format(dateFormat);
+}
+
 /** Fetches information necessary for a "promoted from queue" email and sends it. */
 export const sendPromotedFromQueueMail = sendSynchronouslyInTest(async (signup: Signup) => {
   if (!signup.email) return; // Nowhere to send email to
-
-  const lang = signup.language ?? config.defaultLanguage;
 
   // eslint-disable-next-line no-param-reassign
   signup.payments = await signup.getPayments();
@@ -39,8 +46,8 @@ export const sendPromotedFromQueueMail = sendSynchronouslyInTest(async (signup: 
   if (!quota || !quota.event) return; // Quota or event soft deleted
   const { event } = quota;
 
-  const dateFormat = i18n.t("dateFormat.general", { lng: lang });
-  const date = event.date && moment(event.date).tz(config.timezone).format(dateFormat);
+  const lang = await getLanguage(signup.language);
+  const date = await formatDate(event.date, lang);
 
   const editToken = generateToken(signup.id);
   const signupLink = editSignupUrl({ id: signup.id, editToken, lang, frontend: event.preferredFrontend });
@@ -60,8 +67,6 @@ export const sendSignupConfirmationMail = sendSynchronouslyInTest(
   async (signup: Signup, type: ConfirmationMailParams["type"], admin: boolean) => {
     if (!signup.email) return;
 
-    const lang = signup.language ?? config.defaultLanguage;
-
     // eslint-disable-next-line no-param-reassign
     signup.payments = await signup.getPayments();
     const answers = await signup.getAnswers();
@@ -69,6 +74,8 @@ export const sendSignupConfirmationMail = sendSynchronouslyInTest(
     if (!quota || !quota.event) return; // Quota or event soft deleted
     const { event } = quota;
     const questions = await event.getQuestions({ order: [["order", "ASC"]] });
+
+    const lang = await getLanguage(signup.language);
 
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- indexing may fail
     const localeQuestions = event.languages[lang]?.questions ?? questions;
@@ -84,8 +91,7 @@ export const sendSignupConfirmationMail = sendSynchronouslyInTest(
         answer: Array.isArray(answer!.answer) ? answer!.answer.join(", ") : answer!.answer,
       }));
 
-    const dateFormat = i18n.t("dateFormat.general", { lng: lang });
-    const date = event.date && moment(event.date).tz(config.timezone).format(dateFormat);
+    const date = await formatDate(event.date, lang);
 
     const editToken = generateToken(signup.id);
     const signupLink = editSignupUrl({ id: signup.id, editToken, lang, frontend: event.preferredFrontend });
@@ -113,12 +119,11 @@ export const sendPaymentConfirmationMail = sendSynchronouslyInTest(async (paymen
   const signup = await payment.getSignup();
   if (!signup || !signup.email) return;
 
-  const lang = signup.language ?? config.defaultLanguage;
-
   const quota = await signup.getQuota({ attributes: [], include: [Event] });
   if (!quota || !quota.event) return; // Quota or event soft deleted
   const { event } = quota;
 
+  const lang = await getLanguage(signup.language);
   const editToken = generateToken(signup.id);
   const signupLink = editSignupUrl({ id: signup.id, editToken, lang, frontend: event.preferredFrontend });
 

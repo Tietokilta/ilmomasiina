@@ -8,8 +8,8 @@ import { EditConflictError } from "@tietokilta/ilmomasiina-models";
 import { EditorEvent, EditorQuestion, EditorQuota } from "../../../modules/editor/types";
 import useStore from "../../../modules/store";
 import { useActionDateTimeFormatter } from "../../../utils/dateFormat";
+import { useFieldValue } from "../../../utils/fieldHooks";
 import useEvent from "../../../utils/useEvent";
-import { useFieldValue } from "./hooks";
 
 const DeletedQuotasAndQuestions = ({ modal }: { modal: EditConflictError }) => {
   const questions = useFieldValue<EditorQuestion[]>("questions");
@@ -109,7 +109,7 @@ const EditConflictModal = ({ onSave }: Props) => {
         <p>{t("editor.editConflict.info2")}</p>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="muted" onClick={editConflictDismissed}>
+        <Button variant="link" onClick={editConflictDismissed}>
           {t("editor.editConflict.action.cancel")}
         </Button>
         <Button variant="secondary" onClick={revert}>
