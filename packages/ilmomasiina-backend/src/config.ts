@@ -47,10 +47,12 @@ if (process.env.EMAIL_BASE_URL) {
 }
 if (process.env.MAIL_DEFAULT_LANG) {
   if (!process.env.DEFAULT_LANGUAGE) {
-    throw new Error("MAIL_DEFAULT_LANG is not supported by Ilmomasiina 3.0. Use DEFAULT_LANGUAGE instead.");
+    throw new Error(
+      "MAIL_DEFAULT_LANG is not supported by Ilmomasiina 3.0. Set the default language on the Settings page.",
+    );
   } else {
     console.warn(
-      "MAIL_DEFAULT_LANG is not supported by Ilmomasiina 3.0 and should be removed from your configuration. Use DEFAULT_LANGUAGE instead.",
+      "MAIL_DEFAULT_LANG is not supported by Ilmomasiina 3.0 and should be removed from your configuration. Set the default language on the Settings page.",
     );
   }
 }

@@ -1,3 +1,4 @@
+import { faker } from "@faker-js/faker";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import {
@@ -547,18 +548,18 @@ describe("settings in other features", () => {
       const response = await server.inject({
         method: "POST",
         url: "/api/admin/users",
-        body: { email: "invited@example.com" },
+        body: { email: faker.internet.email() },
         headers: { authorization: adminToken },
       });
       expect(response.statusCode).toBe(201);
     }
     expect(emailSend).toHaveBeenCalledTimes(2);
-    expect(emailSend.mock.calls[0][1]).toBe("User created for Ilmomasiina");
-    expect(emailSend.mock.calls[1][1]).toBe("Käyttäjätunnukset Ilmomasiinaan");
+    expect(emailSend.mock.calls[0][1]).toBe("Käyttäjätunnukset Ilmomasiinaan");
+    expect(emailSend.mock.calls[1][1]).toBe("User created for Ilmomasiina");
   });
 });
 
-describe("Setting.getUnappliedConfigSettings", () => {
+describe("Setting.getChangedKeysIfNeverSaved", () => {
   test("returns nothing when the configuration matches the imported settings", async () => {
     expect(await Setting.getChangedKeysIfNeverSaved(config.defaultSettings)).toEqual([]);
   });

@@ -16,12 +16,12 @@ const Footer = () => {
     <footer>
       <Container>
         <Link to={paths.adminEventsList}>{t("footer.admin")}</Link>
-        {branding.footerGdprText && (
+        {branding.footerGdprText && branding.footerGdprLink && (
           <a href={branding.footerGdprLink} target="_blank" rel="noreferrer">
             {branding.footerGdprText}
           </a>
         )}
-        {branding.footerHomeText && (
+        {branding.footerHomeText && branding.footerHomeLink && (
           <a href={branding.footerHomeLink} target="_blank" rel="noreferrer">
             {branding.footerHomeText}
           </a>
