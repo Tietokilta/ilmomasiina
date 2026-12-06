@@ -1,4 +1,5 @@
 import { faker } from "@faker-js/faker";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import {
@@ -10,9 +11,11 @@ import {
   SettingsUpdateBody,
 } from "@tietokilta/ilmomasiina-models";
 import config from "../../src/config";
+import { getDb } from "../../src/db";
+import { settingTable } from "../../src/db/schema";
 import { sendSignupConfirmationMail } from "../../src/mail/signups";
-import { AuditLog } from "../../src/models/auditlog";
-import { Setting } from "../../src/models/setting";
+import { createDefaultSettings, getChangedKeysIfNeverSaved, SETTINGS_KEY } from "../../src/models/setting";
+import { findAuditLogs } from "../db";
 import { testEvent, testSignups } from "../testData";
 import { handleTestResponse } from "./api";
 
@@ -147,9 +150,13 @@ async function updateSettings(body: SettingsUpdateBody | Record<string, unknown>
 const updateBranding = (branding: Record<string, unknown>, authenticated = true) =>
   updateSettings({ branding, ...defaultGeneral }, authenticated);
 
+/** Overwrites the stored settings without validation, to simulate values saved by other versions. */
+const storeRawSettings = (value: object) =>
+  getDb().update(settingTable).set({ value }).where(eq(settingTable.key, SETTINGS_KEY));
+
 beforeEach(async () => {
-  await Setting.truncate();
-  await Setting.createDefaults();
+  await getDb().delete(settingTable);
+  await createDefaultSettings();
 });
 
 describe("GET /api/settings", () => {
@@ -195,17 +202,14 @@ describe("GET /api/settings", () => {
 
   test("keeps customized settings on restart", async () => {
     await updateSettings({ branding: customBranding, ...defaultGeneral });
-    await Setting.createDefaults();
+    await createDefaultSettings();
     const [data] = await fetchAdminSettings();
     expect(data.branding).toEqual(customBranding);
   });
 
   test("drops unknown keys from stored settings", async () => {
     // Simulate settings saved by a version with keys that have since been removed.
-    await Setting.upsert({
-      key: "settings",
-      value: { branding: { ...emptyBrandingSettings, removed: "x" }, ...defaultGeneral, removed: "x" },
-    });
+    await storeRawSettings({ branding: { ...emptyBrandingSettings, removed: "x" }, ...defaultGeneral, removed: "x" });
     const [data] = await fetchAdminSettings();
     expect(data).toEqual({ ...defaultSettings, branding: emptyBrandingSettings });
   });
@@ -217,7 +221,7 @@ describe("GET /api/settings", () => {
     const [saved] = await fetchAdminSettings();
     expect(saved.saved).toBe(true);
     // Not reset on restart.
-    await Setting.createDefaults();
+    await createDefaultSettings();
     const [restarted] = await fetchAdminSettings();
     expect(restarted.saved).toBe(true);
   });
@@ -225,7 +229,7 @@ describe("GET /api/settings", () => {
   test("fills in colors and images missing from stored settings", async () => {
     // Simulate settings saved by a version before the colors and images were added.
     const { primaryColor, infoColor, logo, ...oldBranding } = customBranding;
-    await Setting.upsert({ key: "settings", value: { branding: oldBranding, ...defaultGeneral } });
+    await storeRawSettings({ branding: oldBranding, ...defaultGeneral });
     const [data] = await fetchAdminSettings();
     expect(data.branding).toEqual({ ...customBranding, primaryColor: null, infoColor: null, logo: null });
   });
@@ -371,10 +375,10 @@ describe("PUT /api/admin/settings", () => {
       defaultLanguage: config.defaultSettings.defaultLanguage === "fi" ? "en" : "fi",
     });
 
-    const logs = await AuditLog.findAll({ where: { action: AuditEvent.EDIT_SETTINGS }, order: [["id", "ASC"]] });
+    const logs = (await findAuditLogs()).filter((log) => log.action === AuditEvent.EDIT_SETTINGS);
     expect(logs).toHaveLength(2);
     expect(logs[1].user).toBe(adminUser.email);
-    expect(JSON.parse(logs[1].extra)).toEqual({
+    expect(JSON.parse(logs[1].extra!)).toEqual({
       changed: ["headerTitle", "primaryColor", "timezone", "defaultLanguage"],
     });
   });
@@ -559,9 +563,9 @@ describe("settings in other features", () => {
   });
 });
 
-describe("Setting.getChangedKeysIfNeverSaved", () => {
+describe("getChangedKeysIfNeverSaved", () => {
   test("returns nothing when the configuration matches the imported settings", async () => {
-    expect(await Setting.getChangedKeysIfNeverSaved(config.defaultSettings)).toEqual([]);
+    expect(await getChangedKeysIfNeverSaved(config.defaultSettings)).toEqual([]);
   });
 
   test("returns settings changed in the configuration since importing", async () => {
@@ -570,11 +574,11 @@ describe("Setting.getChangedKeysIfNeverSaved", () => {
       branding: { ...config.defaultSettings.branding, headerTitle: "Changed" },
       timezone: "Asia/Tokyo",
     };
-    expect(await Setting.getChangedKeysIfNeverSaved(changedConfig)).toEqual(["headerTitle", "timezone"]);
+    expect(await getChangedKeysIfNeverSaved(changedConfig)).toEqual(["headerTitle", "timezone"]);
   });
 
   test("returns nothing once the settings have been saved", async () => {
     await updateBranding(customBranding);
-    expect(await Setting.getChangedKeysIfNeverSaved(config.defaultSettings)).toEqual([]);
+    expect(await getChangedKeysIfNeverSaved(config.defaultSettings)).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { DataTypes, Model, Sequelize, Transaction } from "sequelize";
+import { eq } from "drizzle-orm";
 import { Static, Type } from "typebox";
 import Value from "typebox/value";
 
@@ -10,6 +10,8 @@ import {
   settingsUpdateBody,
 } from "@tietokilta/ilmomasiina-models";
 import config from "../config";
+import { DbOrTx, getDb } from "../db";
+import { settingTable } from "../db/schema";
 import { isKnownLanguage } from "../i18n";
 import { decodeDataUrl } from "../util/dataUrl";
 import generateIcons, { generatedIcons } from "../util/icons";
@@ -17,7 +19,7 @@ import { InvalidLanguage, InvalidTimezone } from "../util/settingsErrors";
 import { isValidTimezone } from "../util/timezone";
 
 /** Key of the row holding the admin-editable settings. */
-const SETTINGS_KEY = "settings";
+export const SETTINGS_KEY = "settings";
 
 /** Settings as stored in the database: the editable settings plus values derived from them on save. */
 const storedSettings = Type.Interface([settingsUpdateBody], {
@@ -64,71 +66,44 @@ export function changedSettings(a: SettingsUpdateBody, b: SettingsUpdateBody): F
   return changed;
 }
 
-export interface SettingAttributes {
-  key: string;
-  value: object;
+export type Setting = typeof settingTable.$inferSelect;
+
+/** Loads the settings. They are created on startup by `createDefaultSettings`.
+ *
+ * Properties added after the row was saved are filled in from `default` annotations in the schema, and removed
+ * properties are dropped. New nested objects only need `default: {}`, as their properties' defaults are applied after.
+ */
+export async function loadSettings(db: DbOrTx = getDb()): Promise<StoredSettings> {
+  const [row] = await db.select().from(settingTable).where(eq(settingTable.key, SETTINGS_KEY));
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- indexing may fail
+  if (!row) throw new Error("Settings are not stored, createDefaultSettings() has not been called");
+  // Value.Parse doesn't fill in defaults or drop unknown properties unless enabled globally, so do it explicitly.
+  const value = Value.Clean(storedSettings, Value.Default(storedSettings, row.value));
+  Value.Assert(storedSettings, value);
+  return value;
 }
 
-export class Setting extends Model<SettingAttributes> implements SettingAttributes {
-  declare key: string;
-  declare value: object;
-
-  /** Loads the settings. They are created on startup by `createDefaults`.
-   *
-   * Properties added after the row was saved are filled in from `default` annotations in the schema, and removed
-   * properties are dropped. New nested objects only need `default: {}`, as their properties' defaults are applied after.
-   */
-  static async getStored(transaction?: Transaction): Promise<StoredSettings> {
-    const row = await Setting.findByPk(SETTINGS_KEY, { transaction });
-    if (!row) throw new Error("Settings are not stored, createDefaults() has not been called");
-    // Value.Parse doesn't fill in defaults or drop unknown properties unless enabled globally, so do it explicitly.
-    const value = Value.Clean(storedSettings, Value.Default(storedSettings, row.value));
-    Value.Assert(storedSettings, value);
-    return value;
-  }
-
-  /** Stores the initial settings from the environment variables, unless settings are already stored. */
-  static async createDefaults(transaction?: Transaction) {
-    const value = await prepareSettings(config.defaultSettings, false);
-    // ON CONFLICT DO NOTHING, so that concurrently starting instances don't fail.
-    await Setting.bulkCreate([{ key: SETTINGS_KEY, value }], { ignoreDuplicates: true, transaction });
-  }
-
-  /** Returns the stored settings that differ from the environment-variable defaults, if the stored settings have
-   * never been saved. Changes to the variables are no longer stored in the database, so these differences would
-   * be silently ignored.
-   */
-  static async getChangedKeysIfNeverSaved(configSettings: SettingsUpdateBody = config.defaultSettings) {
-    const stored = await Setting.getStored();
-    if (stored.saved) return [];
-    return changedSettings(stored, configSettings);
-  }
-
-  /** Replaces the stored settings. Use `prepareSettings` to create the value. */
-  static async setStored(value: StoredSettings, transaction?: Transaction) {
-    await Setting.upsert({ key: SETTINGS_KEY, value }, { transaction });
-  }
+/** Stores the initial settings from the environment variables, unless settings are already stored. */
+export async function createDefaultSettings(db: DbOrTx = getDb()) {
+  const value = await prepareSettings(config.defaultSettings, false);
+  // ON CONFLICT DO NOTHING, so that concurrently starting instances don't fail.
+  await db.insert(settingTable).values({ key: SETTINGS_KEY, value }).onConflictDoNothing();
 }
 
-export default function setupSettingModel(sequelize: Sequelize) {
-  Setting.init(
-    {
-      key: {
-        type: DataTypes.STRING(64),
-        primaryKey: true,
-      },
-      value: {
-        type: DataTypes.JSONB,
-        allowNull: false,
-      },
-    },
-    {
-      sequelize,
-      modelName: "setting",
-      freezeTableName: true,
-      timestamps: false,
-    },
-  );
+/** Returns the stored settings that differ from the environment-variable defaults, if the stored settings have
+ * never been saved. Changes to the variables are no longer stored in the database, so these differences would
+ * be silently ignored.
+ */
+export async function getChangedKeysIfNeverSaved(configSettings: SettingsUpdateBody = config.defaultSettings) {
+  const stored = await loadSettings();
+  if (stored.saved) return [];
+  return changedSettings(stored, configSettings);
+}
 
-  return Setting;
+/** Replaces the stored settings. Use `prepareSettings` to create the value. */
+export async function saveSettings(value: StoredSettings, db: DbOrTx = getDb()) {
+  await db
+    .insert(settingTable)
+    .values({ key: SETTINGS_KEY, value })
+    .onConflictDoUpdate({ target: settingTable.key, set: { value } });
 }
