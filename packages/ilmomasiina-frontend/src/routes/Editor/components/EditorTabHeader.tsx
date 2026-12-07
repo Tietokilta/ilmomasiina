@@ -33,6 +33,7 @@ const tabForField: Record<keyof EditorEvent, EditorTab | null> = {
   eventType: EditorTab.BASIC_DETAILS,
   date: EditorTab.BASIC_DETAILS,
   endDate: EditorTab.BASIC_DETAILS,
+  wholeDayEvent: EditorTab.BASIC_DETAILS,
   registrationStartDate: EditorTab.BASIC_DETAILS,
   registrationEndDate: EditorTab.BASIC_DETAILS,
   useOpenQuota: EditorTab.QUOTAS,

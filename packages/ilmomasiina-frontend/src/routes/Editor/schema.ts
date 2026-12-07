@@ -60,6 +60,7 @@ const editorSchema: ZodType<EditorEvent> = z
     eventType: z.enum(EditorEventType),
     date: z.nullable(z.date()),
     endDate: z.nullable(z.date()),
+    wholeDayEvent: z.boolean(),
     registrationStartDate: z.nullable(z.date()),
     registrationEndDate: z.nullable(z.date()),
     useOpenQuota: z.boolean(),
@@ -140,6 +141,14 @@ const editorSchema: ZodType<EditorEvent> = z
         ctx.addIssue({
           code: "invalid_type",
           path: ["date"],
+          expected: "date",
+          received: "null",
+        });
+      }
+      if (event.wholeDayEvent && !event.endDate) {
+        ctx.addIssue({
+          code: "invalid_type",
+          path: ["endDate"],
           expected: "date",
           received: "null",
         });

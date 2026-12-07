@@ -73,6 +73,7 @@ export interface EditorEvent extends Omit<
 
   date: Date | null;
   endDate: Date | null;
+  wholeDayEvent: boolean;
 
   questions: EditorQuestion[];
 

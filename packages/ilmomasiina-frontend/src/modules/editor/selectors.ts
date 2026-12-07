@@ -25,6 +25,7 @@ export const defaultEvent = (): EditorEvent => ({
 
   registrationStartDate: null,
   registrationEndDate: null,
+  wholeDayEvent: false,
 
   openQuotaSize: 0,
   useOpenQuota: false,
@@ -55,73 +56,100 @@ export function eventType(event: AdminEventResponse): EditorEventType {
   return EditorEventType.EVENT_WITH_SIGNUP;
 }
 
-export const serverEventToEditor = (event: AdminEventResponse): EditorEvent => ({
-  ...event,
-  // Determine event/signup type based on presence of dates.
-  eventType: eventType(event),
-  // Parse dates.
-  date: event.date ? new Date(event.date) : null,
-  endDate: event.endDate ? new Date(event.endDate) : null,
-  registrationStartDate: event.registrationStartDate ? new Date(event.registrationStartDate) : null,
-  registrationEndDate: event.registrationEndDate ? new Date(event.registrationEndDate) : null,
-  // Add keys to quotas for rendering.
-  quotas: event.quotas.map((quota) => ({
-    ...quota,
-    key: quota.id,
-  })),
-  // Determine the status of the open quota checkbox.
-  useOpenQuota: event.openQuotaSize > 0,
-  // Add keys to questions and ensure options/prices are non-null.
-  questions: event.questions.map((question) => ({
-    ...question,
-    key: question.id,
-    options: question.options || [""],
-    // Prices may be null even if options are present, so ensure the length matches options.
-    prices: question.prices || Array(question.options?.length || 1).fill(0),
-    // Determine if the question has any prices set.
-    hasPrices: question.prices?.some((price) => price > 0) ?? false,
-  })),
-  // Ensure localized question options are non-null.
-  languages: Object.fromEntries(
-    Object.entries(event.languages).map(([language, locale]) => [
-      language,
-      {
-        ...locale,
-        questions: locale.questions.map((question) => ({
-          ...question,
-          options: question.options || [""],
-        })),
-      },
-    ]),
-  ),
-  // Add defaults for write-only fields.
-  moveSignupsToQueue: false,
-});
+/** Returns a copy of the date set to the first moment of its (local) day. */
+const startOfDay = (date: Date) => {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  return start;
+};
 
-export const editorEventToServer = (form: EditorEvent): ConvertedEditorEvent => ({
-  ...form,
-  // Drop dates if the chosen event type doesn't involve them.
-  date: form.eventType === EditorEventType.ONLY_SIGNUP ? null : (form.date?.toISOString() ?? null),
-  endDate: form.eventType === EditorEventType.ONLY_SIGNUP ? null : (form.endDate?.toISOString() ?? null),
-  registrationStartDate:
-    form.eventType === EditorEventType.ONLY_EVENT ? null : (form.registrationStartDate?.toISOString() ?? null),
-  registrationEndDate:
-    form.eventType === EditorEventType.ONLY_EVENT ? null : (form.registrationEndDate?.toISOString() ?? null),
-  // Set open quota size to zero if an open quota is not used.
-  openQuotaSize: form.useOpenQuota && form.openQuotaSize ? form.openQuotaSize : 0,
-  // Drop prices from quotas and questions if payments are not used, and replace null prices with 0.
-  quotas: form.quotas.map((quota) => ({
-    ...quota,
-    price: form.payments !== PaymentMode.DISABLED ? quota.price : 0,
-  })),
-  // Drop options from question types that don't use them, because the editor allows invalid options
-  // for question types that don't have options.
-  questions: form.questions.map((question) => ({
-    ...question,
-    options: OPTION_QUESTION_TYPES.includes(question.type) ? question.options : null,
-    prices: form.payments !== PaymentMode.DISABLED && question.hasPrices ? question.prices : null,
-  })),
-});
+/** Returns a copy of the date set to the last minute (23:59:00.000) of its (local) day. */
+const endOfDay = (date: Date) => {
+  const end = new Date(date);
+  end.setHours(23, 59, 0, 0);
+  return end;
+};
+
+const isWholeDay = (date: Date, endDate: Date) =>
+  date.getTime() === startOfDay(date).getTime() && endDate.getTime() === endOfDay(endDate).getTime();
+
+export const serverEventToEditor = (event: AdminEventResponse): EditorEvent => {
+  const date = event.date ? new Date(event.date) : null;
+  const endDate = event.endDate ? new Date(event.endDate) : null;
+  return {
+    ...event,
+    // Determine event/signup type based on presence of dates.
+    eventType: eventType(event),
+    // Parse dates.
+    date,
+    endDate,
+    wholeDayEvent: date !== null && endDate !== null && isWholeDay(date, endDate),
+    registrationStartDate: event.registrationStartDate ? new Date(event.registrationStartDate) : null,
+    registrationEndDate: event.registrationEndDate ? new Date(event.registrationEndDate) : null,
+    // Add keys to quotas for rendering.
+    quotas: event.quotas.map((quota) => ({
+      ...quota,
+      key: quota.id,
+    })),
+    // Determine the status of the open quota checkbox.
+    useOpenQuota: event.openQuotaSize > 0,
+    // Add keys to questions and ensure options/prices are non-null.
+    questions: event.questions.map((question) => ({
+      ...question,
+      key: question.id,
+      options: question.options || [""],
+      // Prices may be null even if options are present, so ensure the length matches options.
+      prices: question.prices || Array(question.options?.length || 1).fill(0),
+      // Determine if the question has any prices set.
+      hasPrices: question.prices?.some((price) => price > 0) ?? false,
+    })),
+    // Ensure localized question options are non-null.
+    languages: Object.fromEntries(
+      Object.entries(event.languages).map(([language, locale]) => [
+        language,
+        {
+          ...locale,
+          questions: locale.questions.map((question) => ({
+            ...question,
+            options: question.options || [""],
+          })),
+        },
+      ]),
+    ),
+    // Add defaults for write-only fields.
+    moveSignupsToQueue: false,
+  };
+};
+
+export const editorEventToServer = (form: EditorEvent): ConvertedEditorEvent => {
+  const date = form.date !== null && form.wholeDayEvent ? startOfDay(form.date) : form.date;
+  const endDate = form.endDate !== null && form.wholeDayEvent ? endOfDay(form.endDate) : form.endDate;
+
+  return {
+    ...form,
+    // Drop dates if the chosen event type doesn't involve them.
+    date: form.eventType === EditorEventType.ONLY_SIGNUP ? null : (date?.toISOString() ?? null),
+    endDate: form.eventType === EditorEventType.ONLY_SIGNUP ? null : (endDate?.toISOString() ?? null),
+    registrationStartDate:
+      form.eventType === EditorEventType.ONLY_EVENT ? null : (form.registrationStartDate?.toISOString() ?? null),
+    registrationEndDate:
+      form.eventType === EditorEventType.ONLY_EVENT ? null : (form.registrationEndDate?.toISOString() ?? null),
+    // Set open quota size to zero if an open quota is not used.
+    openQuotaSize: form.useOpenQuota && form.openQuotaSize ? form.openQuotaSize : 0,
+    // Drop prices from quotas and questions if payments are not used, and replace null prices with 0.
+    quotas: form.quotas.map((quota) => ({
+      ...quota,
+      price: form.payments !== PaymentMode.DISABLED ? quota.price : 0,
+    })),
+    // Drop options from question types that don't use them, because the editor allows invalid options
+    // for question types that don't have options.
+    questions: form.questions.map((question) => ({
+      ...question,
+      options: OPTION_QUESTION_TYPES.includes(question.type) ? question.options : null,
+      prices: form.payments !== PaymentMode.DISABLED && question.hasPrices ? question.prices : null,
+    })),
+  };
+};
 
 export const selectFormData = createSelector(
   (state: Root) => state.editor.isNew,
