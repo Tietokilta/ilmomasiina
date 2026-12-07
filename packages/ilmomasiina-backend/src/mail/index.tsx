@@ -9,7 +9,7 @@ import config from "../config";
 import i18n, { isKnownLanguage } from "../i18n";
 import type { Event } from "../models/event";
 import { icsAttrsFromEvent, isICalExportable } from "../routes/ical";
-import { getBranding, getDefaultLanguage } from "../settings";
+import { getBranding, getDefaultLanguage, getTimezone } from "../settings";
 import Layout from "./components/Layout";
 import mailTransporter, { AbstractMailAttachment } from "./config";
 import Confirmation, { ConfirmationMailParams } from "./templates/Confirmation";
@@ -62,7 +62,8 @@ async function createICalAttachment(event: Event, language: string): Promise<Abs
   if (!isICalExportable(event)) return null;
 
   const { icalCalendarName } = await getBranding();
-  const { error, value } = createEvent(icsAttrsFromEvent(event, icalCalendarName, language));
+  const timezone = await getTimezone();
+  const { error, value } = createEvent(icsAttrsFromEvent(event, { icalCalendarName, language, timezone }));
   if (error || !value) {
     // Don't prevent sending the email if the invite fails to generate.
     console.error("Failed to generate iCalendar attachment:", error);

@@ -8,7 +8,7 @@ import stripMarkdown from "strip-markdown";
 
 import config, { eventDetailsUrl } from "../../config";
 import { Event } from "../../models/event";
-import { getBranding, getDefaultLanguage } from "../../settings";
+import { getBranding, getDefaultLanguage, getTimezone } from "../../settings";
 import createCache from "../../util/cache";
 
 function dateToArray(date: Date) {
@@ -25,9 +25,9 @@ function localDayToArray(date: moment.Moment): DateArray {
   return [date.year(), date.month() + 1, date.date()];
 }
 
-function getIcsEventStartAndEndDate(event: ICalExportableEvent): [DateArray, DateArray, boolean] {
-  const startLocal = moment(event.date).tz(config.timezone);
-  const endLocal = moment(event.endDate).tz(config.timezone);
+function getIcsEventStartAndEndDate(event: ICalExportableEvent, timezone: string): [DateArray, DateArray, boolean] {
+  const startLocal = moment(event.date).tz(timezone);
+  const endLocal = moment(event.endDate).tz(timezone);
   const wholeDay =
     startLocal.isSame(startLocal.clone().startOf("day"), "minute") &&
     endLocal.isSame(endLocal.clone().endOf("day"), "minute");
@@ -59,12 +59,17 @@ export const stripMarkdownProcessor = remark()
   .use(stripMarkdown, { keep: ["link"] }) // this keeps the markdown []() syntax for links. They would be stripped otherwise.
   .freeze();
 
+export type ICalEventOptions = {
+  icalCalendarName: string;
+  language: string;
+  timezone: string;
+};
+
 export function icsAttrsFromEvent(
   event: ICalExportableEvent,
-  icalCalendarName: string,
-  language: string,
+  { icalCalendarName, language, timezone }: ICalEventOptions,
 ): EventAttributes {
-  const [start, end, wholeDayEvent] = getIcsEventStartAndEndDate(event);
+  const [start, end, wholeDayEvent] = getIcsEventStartAndEndDate(event, timezone);
   const locale = Object.hasOwn(event.languages, language) ? event.languages[language] : undefined;
   return {
     calName: icalCalendarName,
@@ -101,9 +106,12 @@ export async function eventsAsICal() {
 
   const { icalCalendarName } = await getBranding();
   const defaultLanguage = await getDefaultLanguage();
+  const timezone = await getTimezone();
 
   const { error, value } = createEvents(
-    events.filter(isICalExportable).map((event) => icsAttrsFromEvent(event, icalCalendarName, defaultLanguage)),
+    events
+      .filter(isICalExportable)
+      .map((event) => icsAttrsFromEvent(event, { icalCalendarName, language: defaultLanguage, timezone })),
   );
 
   if (error != null) throw new Error(`Failed to generate iCalendar: ${error}`);
