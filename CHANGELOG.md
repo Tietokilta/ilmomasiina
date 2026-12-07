@@ -33,7 +33,8 @@
 - Removed support for the `MAIL_DEFAULT_LANG` environment variable. Use `DEFAULT_LANGUAGE` instead.
 - Removed support for the `EVENT_DETAILS_URL`, `EDIT_SIGNUP_URL` and `ADMIN_URL` environment variables.
   Use the new `FRONTENDS` system instead.
-- Empty question options are no longer allowed in the default language. (Breaking only for admin API users.)
+- **Admin API:** Empty question options are no longer allowed in the default language.
+- **Admin API**: Removed unnecessary fields from `GET /api/admin/events`.
 - **ilmomasiina-models**: Removed database models (moved to `ilmomasiina-backend`).
 
 **Features:**
@@ -48,6 +49,7 @@
 - Upgraded development tooling to (semi-)modern versions, including TypeScript 6/7, tsx, Vite 8, ESLint 9
 - Upgraded most other dependencies to modern versions
 - Added lots of backend tests
+- Improved performance of admin pages and event lists
 - Improved validation of signup answers
 - Enabled hot reloading of locale files in development mode
 - Emails are now rendered with React instead of Pug, and styles are no longer inlined
