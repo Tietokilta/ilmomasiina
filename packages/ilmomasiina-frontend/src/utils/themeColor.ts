@@ -68,13 +68,13 @@ export function computeThemeColorVariables(name: ThemeColorName, rawHex: string)
     // and our own styles. The derived shades match Bootstrap's Sass.
     [`--bs-${name}`]: hex,
     [`--bs-${name}-rgb`]: rgb,
-    [`--bs-${name}-text-emphasis`]: color.mix(BLACK, 0.6).toHex(),
-    [`--bs-${name}-bg-subtle`]: color.mix(WHITE, 0.8).toHex(),
-    [`--bs-${name}-border-subtle`]: color.mix(WHITE, 0.6).toHex(),
+    [`--bs-${name}-text-emphasis`]: color.mix(BLACK, 0.6, "rgb").toHex(),
+    [`--bs-${name}-bg-subtle`]: color.mix(WHITE, 0.8, "rgb").toHex(),
+    [`--bs-${name}-border-subtle`]: color.mix(WHITE, 0.6, "rgb").toHex(),
     [`--ilmo-${name}-contrast`]: contrast,
   };
   if (name === "primary") {
-    const linkHover = color.mix(BLACK, 0.2);
+    const linkHover = color.mix(BLACK, 0.2, "rgb");
     vars["--bs-link-color"] = hex;
     vars["--bs-link-color-rgb"] = rgb;
     vars["--bs-link-hover-color"] = linkHover.toHex();
