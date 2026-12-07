@@ -17,6 +17,7 @@ import { Question } from "../../../models/question";
 import { Quota } from "../../../models/quota";
 import { basicEventInfoCached, eventDetailsForAdmin, eventDetailsForUserCached } from "../../events/getEventDetails";
 import { eventsListForUserCached } from "../../events/getEventsList";
+import { eventsAsICalCached } from "../../ical";
 import { refreshSignupPositions } from "../../signups/computeSignupPosition";
 import { toDate } from "../../utils";
 import { EditConflict } from "./errors";
@@ -164,6 +165,7 @@ export default async function updateEvent(
   eventsListForUserCached.invalidate();
   basicEventInfoCached.invalidate();
   eventDetailsForUserCached.invalidate();
+  eventsAsICalCached.invalidate();
 
   const updatedEvent = await eventDetailsForAdmin(request.params.id);
 

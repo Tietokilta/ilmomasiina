@@ -60,11 +60,11 @@ export async function eventsAsICal() {
   );
 
   if (error != null) throw new Error(`Failed to generate iCalendar: ${error}`);
-  if (value == null) throw new Error("Failed to generate iCalendar");
-  return value;
+  // ics types both fields as optional, but value is always set when there is no error.
+  return value!;
 }
 
-const eventsAsICalCached = createCache({
+export const eventsAsICalCached = createCache({
   maxAgeMs: 60 * 1000,
   logName: "eventsAsICalCached",
   get: eventsAsICal,
