@@ -58,12 +58,11 @@ export async function getLanguage(language: string | null): Promise<string> {
 }
 
 /** Creates an invite.ics attachment for the event, or returns null if the event lacks a start or end date. */
-async function createICalAttachment(event: Event): Promise<AbstractMailAttachment | null> {
+async function createICalAttachment(event: Event, language: string): Promise<AbstractMailAttachment | null> {
   if (!isICalExportable(event)) return null;
 
   const { icalCalendarName } = await getBranding();
-  const defaultLanguage = await getDefaultLanguage();
-  const { error, value } = createEvent(icsAttrsFromEvent(event, icalCalendarName, defaultLanguage));
+  const { error, value } = createEvent(icsAttrsFromEvent(event, icalCalendarName, language));
   if (error || !value) {
     // Don't prevent sending the email if the invite fails to generate.
     console.error("Failed to generate iCalendar attachment:", error);
@@ -96,7 +95,7 @@ const EmailService = {
       const subject = i18n.t(`emails.confirmation.${params.type}.subject`, { lng, event: params.event.title });
       const html = await renderEmail(<Confirmation {...params} />, lng);
 
-      const icalAttachment = await createICalAttachment(params.event);
+      const icalAttachment = await createICalAttachment(params.event, lng);
 
       await EmailService.send(to, subject, html, icalAttachment ? [icalAttachment] : undefined);
     } catch (error) {

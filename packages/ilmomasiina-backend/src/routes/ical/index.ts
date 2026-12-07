@@ -21,31 +21,24 @@ function dateToArray(date: Date) {
   ] as DateArray;
 }
 
-function isWholeDayEvent(start: Date, end: Date) {
-  const startLocal = moment(start).tz(config.timezone);
-  const endLocal = moment(end).tz(config.timezone);
-  // Check if startLocal is at 00:00 and endLocal is at 23:59
-  return (
-    startLocal.isSame(startLocal.clone().startOf("day"), "minute") &&
-    endLocal.isSame(endLocal.clone().endOf("day"), "minute")
-  );
-}
-
 function localDayToArray(date: moment.Moment): DateArray {
   return [date.year(), date.month() + 1, date.date()];
 }
 
-function getIcsEventStartAndEndDate(event: ICalExportableEvent, wholeDay: boolean): [DateArray, DateArray] {
+function getIcsEventStartAndEndDate(event: ICalExportableEvent): [DateArray, DateArray, boolean] {
+  const startLocal = moment(event.date).tz(config.timezone);
+  const endLocal = moment(event.endDate).tz(config.timezone);
+  const wholeDay =
+    startLocal.isSame(startLocal.clone().startOf("day"), "minute") &&
+    endLocal.isSame(endLocal.clone().endOf("day"), "minute");
   if (wholeDay) {
     // Whole day events need to not be in UTC
     // otherwise the event could show as starting at the wrong date.
     // They also do not contain hours or minutes so that ics uses the VALUE=DATE format.
-    const startLocal = moment(event.date).tz(config.timezone);
-    const endLocal = moment(event.endDate).tz(config.timezone);
-    return [localDayToArray(startLocal), localDayToArray(endLocal.clone().add(1, "day"))];
+    return [localDayToArray(startLocal), localDayToArray(endLocal.clone().add(1, "day")), wholeDay];
   }
 
-  return [dateToArray(event.date), dateToArray(event.endDate)];
+  return [dateToArray(event.date), dateToArray(event.endDate), wholeDay];
 }
 
 /** Domain name for generating iCalendar UIDs.
@@ -71,18 +64,18 @@ export function icsAttrsFromEvent(
   icalCalendarName: string,
   language: string,
 ): EventAttributes {
-  const wholeDay = isWholeDayEvent(event.date, event.endDate);
-  const [start, end] = getIcsEventStartAndEndDate(event, wholeDay);
+  const [start, end, wholeDayEvent] = getIcsEventStartAndEndDate(event);
+  const locale = Object.hasOwn(event.languages, language) ? event.languages[language] : undefined;
   return {
     calName: icalCalendarName,
     uid: `${event.id}@${uidDomain}`,
     start,
-    startInputType: wholeDay ? "local" : "utc",
+    startInputType: wholeDayEvent ? "local" : "utc",
     end,
-    endInputType: wholeDay ? "local" : "utc",
-    title: event.title,
-    description: stripMarkdownProcessor.processSync(event.description || "").toString(),
-    location: event.location || undefined,
+    endInputType: wholeDayEvent ? "local" : "utc",
+    title: locale?.title || event.title,
+    description: stripMarkdownProcessor.processSync((locale?.description || event.description) ?? "").toString(),
+    location: locale?.location || event.location || undefined,
     categories: event.category ? [event.category] : undefined,
     url: eventDetailsUrl({ slug: event.slug, lang: language, frontend: event.preferredFrontend }),
   };
