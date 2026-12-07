@@ -85,6 +85,7 @@ const BasicDetailsTab = () => {
   const eventType = useFieldValue<EditorEventType>("eventType");
   const date = useFieldValue<Date | null>("date");
   const endDate = useFieldValue<Date | null>("endDate");
+  const wholeDayEvent = useFieldValue<boolean>("wholeDayEvent");
   const registrationStartDate = useFieldValue<Date | null>("registrationStartDate");
   const registrationEndDate = useFieldValue<Date | null>("registrationEndDate");
 
@@ -135,6 +136,7 @@ const BasicDetailsTab = () => {
           as={DateTimePicker}
           selectsStart
           endDate={endDate}
+          showTimeSelect={!wholeDayEvent}
           required
         />
       )}
@@ -143,10 +145,22 @@ const BasicDetailsTab = () => {
           name="endDate"
           id="endDate"
           label={t("editor.basic.endDate")}
+          help={t("editor.basic.endDate.info")}
           as={DateTimePicker}
           selectsEnd
           startDate={date}
-          help={t("editor.basic.endDate.info")}
+          showTimeSelect={!wholeDayEvent}
+          required={wholeDayEvent}
+        />
+      )}
+      {eventType !== EditorEventType.ONLY_SIGNUP && (
+        <FieldRow
+          name="wholeDayEvent"
+          id="wholeDayEvent"
+          as={Form.Check}
+          type="checkbox"
+          checkAlign
+          checkLabel={t("editor.basic.wholeDay.check")}
         />
       )}
       {eventType !== EditorEventType.ONLY_EVENT && (

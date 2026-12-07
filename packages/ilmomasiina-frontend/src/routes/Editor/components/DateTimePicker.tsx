@@ -13,12 +13,20 @@ registerLocale("en", enUS);
 
 type Props = Pick<
   ComponentPropsWithoutRef<typeof DatePicker>,
-  "selectsStart" | "selectsEnd" | "startDate" | "endDate" | "id"
+  "selectsStart" | "selectsEnd" | "startDate" | "endDate" | "id" | "showTimeSelect"
 > & {
   name: string;
 };
 
-export default function DateTimePicker({ name, id, selectsStart, selectsEnd, startDate, endDate }: Props) {
+export default function DateTimePicker({
+  name,
+  id,
+  selectsStart,
+  selectsEnd,
+  startDate,
+  endDate,
+  showTimeSelect = true,
+}: Props) {
   const {
     input: { value, onChange, onBlur },
   } = useField(name);
@@ -35,12 +43,12 @@ export default function DateTimePicker({ name, id, selectsStart, selectsEnd, sta
       endDate={selectsEnd ? value : endDate}
       selectsStart={selectsStart}
       selectsEnd={selectsEnd}
-      showTimeSelect
+      showTimeSelect={showTimeSelect}
       showWeekNumbers
       className="form-control"
       isClearable
       showPopperArrow={false}
-      dateFormat="dd.MM.yyyy HH:mm"
+      dateFormat={showTimeSelect ? "dd.MM.yyyy HH:mm" : "dd.MM.yyyy"}
       timeFormat="HH:mm"
       locale={language}
       timeCaption={t("datePicker.time")}
