@@ -25,22 +25,6 @@ function localDayToArray(date: moment.Moment): DateArray {
   return [date.year(), date.month() + 1, date.date()];
 }
 
-function getIcsEventStartAndEndDate(event: ICalExportableEvent, timezone: string): [DateArray, DateArray, boolean] {
-  const startLocal = moment(event.date).tz(timezone);
-  const endLocal = moment(event.endDate).tz(timezone);
-  const wholeDay =
-    startLocal.isSame(startLocal.clone().startOf("day"), "minute") &&
-    endLocal.isSame(endLocal.clone().endOf("day"), "minute");
-  if (wholeDay) {
-    // Whole day events need to not be in UTC
-    // otherwise the event could show as starting at the wrong date.
-    // They also do not contain hours or minutes so that ics uses the VALUE=DATE format.
-    return [localDayToArray(startLocal), localDayToArray(endLocal.clone().add(1, "day")), wholeDay];
-  }
-
-  return [dateToArray(event.date), dateToArray(event.endDate), wholeDay];
-}
-
 /** Domain name for generating iCalendar UIDs.
  * @see https://datatracker.ietf.org/doc/html/rfc5545#section-3.8.4.7
  */
@@ -69,15 +53,20 @@ export function icsAttrsFromEvent(
   event: ICalExportableEvent,
   { icalCalendarName, language, timezone }: ICalEventOptions,
 ): EventAttributes {
-  const [start, end, wholeDayEvent] = getIcsEventStartAndEndDate(event, timezone);
+  const startLocal = moment(event.date).tz(timezone);
+  const endLocal = moment(event.endDate).tz(timezone);
+  const wholeDay =
+    startLocal.isSame(startLocal.clone().startOf("day"), "minute") &&
+    endLocal.isSame(endLocal.clone().endOf("day"), "minute");
+
   const locale = Object.hasOwn(event.languages, language) ? event.languages[language] : undefined;
   return {
     calName: icalCalendarName,
     uid: `${event.id}@${uidDomain}`,
-    start,
-    startInputType: wholeDayEvent ? "local" : "utc",
-    end,
-    endInputType: wholeDayEvent ? "local" : "utc",
+    start: wholeDay ? localDayToArray(startLocal) : localDayToArray(endLocal.clone().add(1, "day")),
+    startInputType: wholeDay ? "local" : "utc",
+    end: wholeDay ? localDayToArray(endLocal) : dateToArray(event.endDate),
+    endInputType: wholeDay ? "local" : "utc",
     title: locale?.title || event.title,
     description: stripMarkdownProcessor.processSync((locale?.description || event.description) ?? "").toString(),
     location: locale?.location || event.location || undefined,
