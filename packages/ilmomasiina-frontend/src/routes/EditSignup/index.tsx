@@ -61,4 +61,7 @@ const EditSignup = ({ paid = false }: { paid?: boolean }) => {
   );
 };
 
+/** Route component for returning from a completed payment. */
+export const Paid = () => <EditSignup paid />;
+
 export default EditSignup;

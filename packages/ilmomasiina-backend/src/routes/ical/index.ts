@@ -5,6 +5,7 @@ import { Op } from "sequelize";
 import config, { eventDetailsUrl } from "../../config";
 import { Event } from "../../models/event";
 import { getBranding, getDefaultLanguage } from "../../settings";
+import createCache from "../../util/cache";
 
 function dateToArray(date: Date) {
   return [
@@ -59,14 +60,21 @@ export async function eventsAsICal() {
   );
 
   if (error != null) throw new Error(`Failed to generate iCalendar: ${error}`);
-  return value;
+  // ics types both fields as optional, but value is always set when there is no error.
+  return value!;
 }
 
-export async function sendICalFeed(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+export const eventsAsICalCached = createCache({
+  maxAgeMs: 60 * 1000,
+  logName: "eventsAsICalCached",
+  get: eventsAsICal,
+});
+
+export async function sendICalFeed(request: FastifyRequest, reply: FastifyReply): Promise<string> {
   // Generate iCal content (as a string)
-  const cal = await eventsAsICal();
+  const cal = await eventsAsICalCached(undefined);
 
   reply.status(200);
   reply.type("text/calendar"); // Set proper content type header
-  reply.send(cal);
+  return cal;
 }

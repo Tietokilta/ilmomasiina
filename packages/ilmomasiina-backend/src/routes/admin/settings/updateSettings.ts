@@ -5,6 +5,7 @@ import { AuditEvent } from "@tietokilta/ilmomasiina-models";
 import { getSequelize } from "../../../models";
 import { changedSettings, prepareSettings, Setting } from "../../../models/setting";
 import { getStoredSettings } from "../../../settings";
+import { eventsAsICalCached } from "../../ical";
 
 /** Replaces the settings. Returns the saved settings. */
 export default async function updateSettings(
@@ -27,6 +28,7 @@ export default async function updateSettings(
     });
   });
   getStoredSettings.invalidate();
+  eventsAsICalCached.invalidate();
   const settings = await getStoredSettings();
 
   reply.status(200);
