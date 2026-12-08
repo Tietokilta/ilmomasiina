@@ -86,11 +86,11 @@ export default defineConfig(({ mode }) => ({
     checker({
       // We already do type checking & linting separately in CI
       enableBuild: false,
-      // buildMode is necessary with composite projects
+      // Use a reference-less tsconfig that checks depended packages from source without emitting.
+      // Build mode would emit to the same outputs as `pnpm typecheck`, clashing with it.
       typescript: {
-        buildMode: true,
+        tsconfigPath: "tsconfig.checker.json",
       },
-      // TypeScript in build mode automatically typechecks all depended packages, but
       // ESLint needs to be told where to find our code
       eslint: {
         lintCommand: "eslint packages",

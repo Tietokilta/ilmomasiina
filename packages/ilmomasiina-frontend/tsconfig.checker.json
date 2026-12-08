@@ -1,0 +1,11 @@
+{
+  // Used by vite-plugin-checker in dev mode. Omits project references so that dependent packages
+  // are checked from source without emitting, avoiding clashes with `tsc --build` (`pnpm typecheck`).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    // Sources of dependent packages are now part of the program
+    "rootDir": ".."
+  }
+}
