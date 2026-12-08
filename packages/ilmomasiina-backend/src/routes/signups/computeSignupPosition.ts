@@ -53,7 +53,8 @@ async function refreshSignupPositionsInternal(
       ["createdAt", "ASC"],
       ["id", "ASC"],
     ],
-    lock: Transaction.LOCK.UPDATE,
+    // Only lock signups. The event lock prevents concurrent refreshes, and locking quotas would block new signups.
+    lock: { level: Transaction.LOCK.UPDATE, of: Signup },
     transaction,
   });
 
