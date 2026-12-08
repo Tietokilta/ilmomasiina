@@ -3,9 +3,9 @@ import React, { useEffect, useRef } from "react";
 import { Form } from "react-bootstrap";
 import { useForm } from "react-final-form";
 import { useTranslation } from "react-i18next";
-import Combobox from "react-widgets/Combobox";
 
 import { PaymentMode } from "@tietokilta/ilmomasiina-models";
+import Combobox from "../../../components/Combobox";
 import FieldRow from "../../../components/FieldRow";
 import SelectBox from "../../../components/SelectBox";
 import { EditorEventType } from "../../../modules/editor/types";

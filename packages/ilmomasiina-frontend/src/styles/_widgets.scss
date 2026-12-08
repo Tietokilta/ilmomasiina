@@ -26,3 +26,13 @@
 .rw-combobox-input {
   z-index: auto !important;
 }
+
+// Invalid state for the Combobox wrapper, matching Bootstrap's invalid inputs.
+.rw-combobox.is-invalid .rw-widget-picker {
+  border-color: var(--bs-danger);
+}
+
+.rw-combobox.is-invalid.rw-state-focus .rw-widget-picker {
+  border-color: var(--bs-danger);
+  box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-danger-rgb), $focus-ring-opacity);
+}
