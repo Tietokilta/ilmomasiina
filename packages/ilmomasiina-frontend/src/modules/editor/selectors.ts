@@ -1,8 +1,10 @@
+import { tz } from "@date-fns/tz";
+import { set, startOfDay } from "date-fns";
 import { createSelector } from "reselect";
 
 import { AdminEventResponse, OPTION_QUESTION_TYPES, PaymentMode } from "@tietokilta/ilmomasiina-models";
 import i18n from "../../i18n";
-import { getDefaultLanguage } from "../settings";
+import { getDefaultLanguage, getTimezone } from "../settings";
 import type { Root } from "../store";
 import { ConvertedEditorEvent, EditorEvent, EditorEventType } from "./types";
 
@@ -56,22 +58,16 @@ export function eventType(event: AdminEventResponse): EditorEventType {
   return EditorEventType.EVENT_WITH_SIGNUP;
 }
 
-/** Returns a copy of the date set to the first moment of its (local) day. */
-const startOfDay = (date: Date) => {
-  const start = new Date(date);
-  start.setHours(0, 0, 0, 0);
-  return start;
-};
+/** Returns the first moment of the date's day in the server's time zone. */
+const startOfDayInZone = (date: Date) => new Date(+startOfDay(date, { in: tz(getTimezone()) }));
 
-/** Returns a copy of the date set to the last minute (23:59:00.000) of its (local) day. */
-const endOfDay = (date: Date) => {
-  const end = new Date(date);
-  end.setHours(23, 59, 0, 0);
-  return end;
-};
+/** Returns the last minute (23:59:00.000) of the date's day in the server's time zone. */
+const endOfDayInZone = (date: Date) =>
+  // Note: endOfDay() sets 23:59:59.999, so it's simpler to just do this manually.
+  new Date(+set(date, { hours: 23, minutes: 59, seconds: 0, milliseconds: 0 }, { in: tz(getTimezone()) }));
 
 const isWholeDay = (date: Date, endDate: Date) =>
-  date.getTime() === startOfDay(date).getTime() && endDate.getTime() === endOfDay(endDate).getTime();
+  date.getTime() === startOfDayInZone(date).getTime() && endDate.getTime() === endOfDayInZone(endDate).getTime();
 
 export const serverEventToEditor = (event: AdminEventResponse): EditorEvent => {
   const date = event.date ? new Date(event.date) : null;
@@ -122,8 +118,8 @@ export const serverEventToEditor = (event: AdminEventResponse): EditorEvent => {
 };
 
 export const editorEventToServer = (form: EditorEvent): ConvertedEditorEvent => {
-  const date = form.date !== null && form.wholeDayEvent ? startOfDay(form.date) : form.date;
-  const endDate = form.endDate !== null && form.wholeDayEvent ? endOfDay(form.endDate) : form.endDate;
+  const date = form.date !== null && form.wholeDayEvent ? startOfDayInZone(form.date) : form.date;
+  const endDate = form.endDate !== null && form.wholeDayEvent ? endOfDayInZone(form.endDate) : form.endDate;
 
   return {
     ...form,

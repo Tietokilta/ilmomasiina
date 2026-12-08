@@ -12,7 +12,7 @@ import { EditorEventType } from "../../../modules/editor/types";
 import { useFrontendNames } from "../../../modules/settings";
 import useStore from "../../../modules/store";
 import { useFieldTouched, useFieldValue } from "../../../utils/fieldHooks";
-import DateTimePicker from "./DateTimePicker";
+import DateTimePicker, { dateTimePickerConfig } from "./DateTimePicker";
 import LanguageSelect from "./LanguageSelect";
 import LanguageVersions from "./LanguageVersions";
 import LocalizedFieldRow from "./LocalizedFieldRow";
@@ -134,9 +134,10 @@ const BasicDetailsTab = () => {
           id="date"
           label={t("editor.basic.startDate")}
           as={DateTimePicker}
-          selectsStart
-          endDate={endDate}
-          showTimeSelect={!wholeDayEvent}
+          config={dateTimePickerConfig}
+          rangeStart={date}
+          rangeEnd={endDate}
+          dateOnly={wholeDayEvent}
           required
         />
       )}
@@ -147,9 +148,11 @@ const BasicDetailsTab = () => {
           label={t("editor.basic.endDate")}
           help={t("editor.basic.endDate.info")}
           as={DateTimePicker}
-          selectsEnd
-          startDate={date}
-          showTimeSelect={!wholeDayEvent}
+          config={dateTimePickerConfig}
+          rangeStart={date}
+          rangeEnd={endDate}
+          defaultMonth={date}
+          dateOnly={wholeDayEvent}
           required={wholeDayEvent}
         />
       )}
@@ -168,8 +171,10 @@ const BasicDetailsTab = () => {
           name="registrationStartDate"
           id="registrationStartDate"
           as={DateTimePicker}
-          selectsStart
-          endDate={registrationEndDate}
+          config={dateTimePickerConfig}
+          rangeStart={registrationStartDate}
+          rangeEnd={registrationEndDate}
+          defaultMonth={date}
           label={t("editor.basic.registrationStartDate")}
           required
         />
@@ -179,8 +184,10 @@ const BasicDetailsTab = () => {
           name="registrationEndDate"
           id="registrationEndDate"
           as={DateTimePicker}
-          selectsEnd
-          startDate={registrationStartDate}
+          config={dateTimePickerConfig}
+          rangeStart={registrationStartDate}
+          rangeEnd={registrationEndDate}
+          defaultMonth={registrationStartDate ?? date}
           label={t("editor.basic.registrationEndDate")}
           required
         />

@@ -136,9 +136,11 @@ $ilmo-body-colors: (
   .was-validated .form-select:#{$state} {
     border-color: var(--bs-#{$name});
 
-    &:focus {
+    &:focus,
+    // Date picker input while its calendar has focus.
+    .input-group:has(+ :popover-open) > & {
       border-color: var(--bs-#{$name});
-      box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-#{$name}-rgb), 0.25);
+      box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-#{$name}-rgb), $focus-ring-opacity);
     }
   }
 
@@ -186,9 +188,11 @@ $ilmo-body-colors: (
 
 .form-control:focus,
 .form-select:focus,
-.form-check-input:focus {
+.form-check-input:focus,
+// Date picker input while its calendar has focus.
+.input-group:has(+ :popover-open) > .form-control {
   border-color: var(--ilmo-primary-focus-border);
-  box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-primary-rgb), 0.25);
+  box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-primary-rgb), $focus-ring-opacity);
 }
 
 .form-check-input:checked {
