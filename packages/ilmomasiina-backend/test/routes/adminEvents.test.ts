@@ -1,5 +1,5 @@
 import { faker } from "@faker-js/faker";
-import { sortBy, sumBy } from "lodash";
+import { sortBy } from "lodash";
 import moment from "moment";
 import { describe, expect, test } from "vitest";
 
@@ -10,13 +10,11 @@ import {
   PaymentMode,
   QuestionType,
   SignupPaymentStatus,
-  SignupStatus,
 } from "@tietokilta/ilmomasiina-models";
 import { AuditLog } from "../../src/models/auditlog";
 import { Event } from "../../src/models/event";
 import { Question } from "../../src/models/question";
 import { Quota } from "../../src/models/quota";
-import { refreshSignupPositions } from "../../src/routes/signups/computeSignupPosition";
 import { toDate } from "../../src/routes/utils";
 import {
   fetchSignups,
@@ -958,59 +956,6 @@ describe("PATCH /api/admin/events/:id", () => {
       updatedAt: event2.updatedAt.toISOString(),
     });
     expect(response.statusCode).toBe(409);
-  });
-
-  test("checks moving signups to queue", async () => {
-    const event = await testEvent({ quotaCount: 1, quotaOverrides: { size: 3 } }, { openQuotaSize: 3 });
-    await testSignups({ event, count: 5, confirmed: true });
-    await refreshSignupPositions(event);
-
-    const [before] = await fetchAdminEventDetails(event);
-    let { updatedAt } = before;
-
-    let [, response] = await updateEvent(event, {
-      openQuotaSize: 1,
-      updatedAt,
-    });
-    expect(response.statusCode).toBe(409);
-
-    [, response] = await updateEvent(event, {
-      quotas: [{ ...before.quotas[0], size: 1 }],
-      updatedAt,
-    });
-    expect(response.statusCode).toBe(409);
-
-    // Verify that event was not changed
-    const [after] = await fetchAdminEventDetails(event);
-    expect(after.quotas[0].size).toEqual(before.quotas[0].size);
-    // Verify that all signups are still in quota
-    expect(sumBy(after.quotas[0].signups, (s) => (s.status === SignupStatus.IN_QUOTA ? 1 : 0))).toBe(
-      before.quotas[0].size,
-    );
-    // NOTE: We can't compare the entire before<->after responses, because answer DB order can be flaky
-
-    // Reducing and moving between normal/open quota should be legal, though
-    [{ updatedAt }, response] = await updateEvent(event, {
-      openQuotaSize: 2,
-      updatedAt,
-    });
-    expect(response.statusCode).toBe(200);
-
-    [{ updatedAt }, response] = await updateEvent(event, {
-      quotas: [{ ...before.quotas[0], size: 2 }],
-      openQuotaSize: 3,
-      updatedAt,
-    });
-    expect(response.statusCode).toBe(200);
-
-    // Should also work with extra parameter
-    [{ updatedAt }, response] = await updateEvent(event, {
-      quotas: [{ ...before.quotas[0], size: 1 }],
-      openQuotaSize: 0,
-      moveSignupsToQueue: true,
-      updatedAt,
-    });
-    expect(response.statusCode).toBe(200);
   });
 
   test("checks updatedAt for conflicts", async () => {

@@ -23,6 +23,8 @@ export default defineConfig({
     setupFiles: ["test/setup.ts"],
     // Running in parallel causes conflicts between global test resources.
     fileParallelism: false,
+    // Restore vi.spyOn() spies before each test, so mocks set up in tests don't leak. Shared spies are set up in beforeEach.
+    restoreMocks: true,
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],
