@@ -96,34 +96,32 @@ async function refreshSignupPositionsInternal(
     throw new WouldMoveSignupsToQueue(movedToQueue);
   }
 
-  // If a signup was just promoted from the queue, send an email about it asynchronously.
-  await Promise.all(
-    result.map(async ({ signup, status }) => {
-      if (signup.status === SignupStatus.IN_QUEUE && status !== SignupStatus.IN_QUEUE) {
-        await sendPromotedFromQueueMail(signup);
-
-        await internalAuditLogger(AuditEvent.PROMOTE_SIGNUP, {
-          signup,
-          event,
-          transaction,
-        });
-      }
-    }),
+  // If a signup was just promoted from the queue, send an email about it.
+  const promoted = result.filter(
+    ({ signup, status }) => signup.status === SignupStatus.IN_QUEUE && status !== SignupStatus.IN_QUEUE,
+  );
+  await internalAuditLogger(
+    AuditEvent.PROMOTE_SIGNUP,
+    promoted.map(({ signup }) => ({ signup, event })),
+    transaction,
   );
 
   // Store changes in database, if any.
-  await Promise.all(
-    result.map(async ({ signup, status, position }) => {
-      if (signup.status !== status || signup.position !== position) {
-        await signup.update({ status, position }, { transaction });
-      }
-    }),
-  );
+  for (const { signup, status, position } of result) {
+    if (signup.status !== status || signup.position !== position) {
+      // pg doesn't support multiple update()s in flight for one transaction, sequelize doesn't support bulk updates
+      // eslint-disable-next-line no-await-in-loop
+      await signup.update({ status, position }, { transaction });
+    }
+  }
 
   const duration = performance.now() - startTime;
   perfLog(
     `Computed ${result.length} signup positions in ${event.id} in ${duration.toFixed(2)}ms (batch of ${queuedCount})`,
   );
+
+  // TODO: We'd like to send email only once the transaction is closed.
+  await Promise.all(promoted.map(({ signup }) => sendPromotedFromQueueMail(signup)));
 
   return result.map(({ signup }) => signup);
 }

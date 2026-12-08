@@ -22,10 +22,7 @@ export default async function updateSettings(
     // Log which fields changed. Values are not logged, as images would bloat the audit log.
     const changed = changedSettings(previous, stored);
 
-    await request.logEvent(AuditEvent.EDIT_SETTINGS, {
-      extra: { changed },
-      transaction,
-    });
+    await request.logEvent(AuditEvent.EDIT_SETTINGS, { extra: { changed } }, transaction);
   });
   getStoredSettings.invalidate();
   eventsAsICalCached.invalidate();

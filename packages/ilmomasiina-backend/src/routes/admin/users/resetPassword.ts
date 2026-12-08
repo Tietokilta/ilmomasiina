@@ -27,13 +27,11 @@ export default async function resetPassword(
       const newPassword = generatePassword();
       await existing.update({ password: AdminPasswordAuth.createHash(newPassword) }, { transaction });
 
-      await request.logEvent(AuditEvent.RESET_PASSWORD, {
-        extra: {
-          id: existing.id,
-          email: existing.email,
-        },
+      await request.logEvent(
+        AuditEvent.RESET_PASSWORD,
+        { extra: { id: existing.id, email: existing.email } },
         transaction,
-      });
+      );
 
       await EmailService.sendResetPasswordMail(existing.email, null, {
         email: existing.email,

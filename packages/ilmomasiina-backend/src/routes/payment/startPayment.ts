@@ -107,7 +107,7 @@ async function createPayment(signupId: SignupID, event: Event, auditLogger: Audi
         // Intentionally don't filter on current status so we can get a trigger error instead of a silent ignore.
         { where: { id: payment.id }, transaction },
       );
-      await auditLogger(AuditEvent.START_PAYMENT, { signup, event, transaction });
+      await auditLogger(AuditEvent.START_PAYMENT, { signup, event }, transaction);
     });
   } catch (error) {
     if (error instanceof DatabaseError && (error.parent as PgDatabaseError).code === "P0001") {

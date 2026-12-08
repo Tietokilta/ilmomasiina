@@ -58,10 +58,7 @@ export default async function createEvent(
         { transaction, validate: true },
       );
 
-      await request.logEvent(AuditEvent.CREATE_EVENT, {
-        event: created,
-        transaction,
-      });
+      await request.logEvent(AuditEvent.CREATE_EVENT, { event: created }, transaction);
 
       return created;
     });

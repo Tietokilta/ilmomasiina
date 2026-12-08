@@ -36,13 +36,11 @@ export default async function changePassword(
       // Update user with a new password
       await existing.update({ password: AdminPasswordAuth.createHash(request.body.newPassword) }, { transaction });
 
-      await request.logEvent(AuditEvent.CHANGE_PASSWORD, {
-        extra: {
-          id: existing.id,
-          email: existing.email,
-        },
+      await request.logEvent(
+        AuditEvent.CHANGE_PASSWORD,
+        { extra: { id: existing.id, email: existing.email } },
         transaction,
-      });
+      );
     }
   });
 

@@ -30,13 +30,11 @@ export default async function deleteUser(
     } else {
       // Delete user
       await existing.destroy({ transaction });
-      await request.logEvent(AuditEvent.DELETE_USER, {
-        extra: {
-          id: existing.id,
-          email: existing.email,
-        },
+      await request.logEvent(
+        AuditEvent.DELETE_USER,
+        { extra: { id: existing.id, email: existing.email } },
         transaction,
-      });
+      );
     }
   });
 

@@ -104,11 +104,11 @@ export async function checkoutSessionStatusUpdated(
           },
         );
         if (!changed) return null;
-        await auditLogger(AuditEvent.COMPLETE_PAYMENT, {
-          signupId: updatedPayments[0].signupId,
-          extra: { webhook },
+        await auditLogger(
+          AuditEvent.COMPLETE_PAYMENT,
+          { signupId: updatedPayments[0].signupId, extra: { webhook } },
           transaction,
-        });
+        );
         return updatedPayments[0];
       });
       if (payment) {
@@ -131,11 +131,11 @@ export async function checkoutSessionStatusUpdated(
           },
         );
         if (!changed) return;
-        await auditLogger(AuditEvent.EXPIRE_PAYMENT, {
-          signupId: updatedPayments[0].signupId,
-          extra: { webhook },
+        await auditLogger(
+          AuditEvent.EXPIRE_PAYMENT,
+          { signupId: updatedPayments[0].signupId, extra: { webhook } },
           transaction,
-        });
+        );
         // TODO: an option to expire the signup would be here
       });
       break;

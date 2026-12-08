@@ -111,16 +111,16 @@ export default async function updateEvent(
         });
 
         // Update or create the new Questions
-        await Promise.all(
-          updatedQuestions.map(async (question) => {
-            // Update if an id was provided
-            if (question.existing) {
-              await question.existing.update(question, { transaction });
-            } else {
-              await Question.create({ ...question, eventId: event.id }, { transaction });
-            }
-          }),
-        );
+        for (const question of updatedQuestions) {
+          // Update if an id was provided
+          if (question.existing) {
+            // eslint-disable-next-line no-await-in-loop -- pg doesn't support multiple queries in flight for one transaction
+            await question.existing.update(question, { transaction });
+          } else {
+            // eslint-disable-next-line no-await-in-loop -- pg doesn't support multiple queries in flight for one transaction
+            await Question.create({ ...question, eventId: event.id }, { transaction });
+          }
+        }
       }
 
       if (updatedQuotas !== undefined) {
@@ -136,16 +136,16 @@ export default async function updateEvent(
         });
 
         // Update or create the new Quotas
-        await Promise.all(
-          updatedQuotas.map(async (quota) => {
-            // Update if an id was provided
-            if (quota.existing) {
-              await quota.existing.update(quota, { transaction });
-            } else {
-              await Quota.create({ ...quota, eventId: event.id }, { transaction });
-            }
-          }),
-        );
+        for (const quota of updatedQuotas) {
+          // Update if an id was provided
+          if (quota.existing) {
+            // eslint-disable-next-line no-await-in-loop -- pg doesn't support multiple queries in flight for one transaction
+            await quota.existing.update(quota, { transaction });
+          } else {
+            // eslint-disable-next-line no-await-in-loop -- pg doesn't support multiple queries in flight for one transaction
+            await Quota.create({ ...quota, eventId: event.id }, { transaction });
+          }
+        }
       }
 
       // Refresh positions, but don't move signups to queue unless explicitly allowed
@@ -156,7 +156,7 @@ export default async function updateEvent(
       if (isPublic === wasPublic) action = AuditEvent.EDIT_EVENT;
       else action = isPublic ? AuditEvent.PUBLISH_EVENT : AuditEvent.UNPUBLISH_EVENT;
 
-      await request.logEvent(action, { event, transaction });
+      await request.logEvent(action, { event }, transaction);
     });
   } catch (error) {
     throw convertSequelizeValidationErrors(error);

@@ -53,7 +53,7 @@ async function deleteSignup(id: SignupID, auditLogger: AuditLogger, admin = fals
     await signup.update({ deletedAt: new Date() }, { transaction });
 
     // Create an audit log event
-    await auditLogger(AuditEvent.DELETE_SIGNUP, { signup, transaction });
+    await auditLogger(AuditEvent.DELETE_SIGNUP, { signup }, transaction);
 
     return signup.quota.event;
   });

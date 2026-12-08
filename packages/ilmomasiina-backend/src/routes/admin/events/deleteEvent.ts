@@ -22,7 +22,7 @@ export default async function deleteEvent(
     // Delete the DB object
     await event.destroy({ transaction });
 
-    await request.logEvent(AuditEvent.DELETE_EVENT, { event, transaction });
+    await request.logEvent(AuditEvent.DELETE_EVENT, { event }, transaction);
   });
 
   eventsListForUserCached.invalidate();

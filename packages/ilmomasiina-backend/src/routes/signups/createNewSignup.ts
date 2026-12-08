@@ -53,7 +53,7 @@ export default async function createSignup(
     const signup = await Signup.create({ quotaId: request.body.quotaId }, { transaction });
 
     // Create an audit log event
-    await request.logEvent(AuditEvent.CREATE_SIGNUP, { signup, event: quota.event, transaction });
+    await request.logEvent(AuditEvent.CREATE_SIGNUP, { signup, event: quota.event }, transaction);
 
     return { newSignup: signup, event: quota.event };
   });

@@ -380,7 +380,7 @@ export async function updateSignupAsUser(
     const wasConfirmed = signup.confirmed;
 
     await updateExistingSignup(signup, event, request.body, transaction, false);
-    await request.logEvent(AuditEvent.EDIT_SIGNUP, { signup, event, transaction });
+    await request.logEvent(AuditEvent.EDIT_SIGNUP, { signup, event }, transaction);
 
     return {
       updatedSignup: signup,
@@ -415,7 +415,7 @@ export async function updateSignupAsAdmin(
   const updatedSignup = await getSequelize().transaction(async (transaction) => {
     const { signup, event } = await getSignupAndEventForUpdate(request.params.id, transaction);
     await updateExistingSignup(signup, event, request.body, transaction, true);
-    await request.logEvent(AuditEvent.EDIT_SIGNUP, { signup, event, transaction });
+    await request.logEvent(AuditEvent.EDIT_SIGNUP, { signup, event }, transaction);
     return signup;
   });
 
@@ -456,7 +456,7 @@ export async function createSignupAsAdmin(
     // Set the quota, which create() doesn't do.
     signup.quota = quota;
     await updateExistingSignup(signup, quota.event, request.body, transaction, true);
-    await request.logEvent(AuditEvent.CREATE_SIGNUP, { signup, event: quota.event, transaction });
+    await request.logEvent(AuditEvent.CREATE_SIGNUP, { signup, event: quota.event }, transaction);
     return signup;
   });
 
