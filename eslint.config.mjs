@@ -301,6 +301,14 @@ export default defineConfig(
     },
   },
 
+  // Vitest's asymmetric matchers (expect.any() etc.) return `any`.
+  {
+    files: ["**/test/**/*.{ts,tsx}", "**/*.test.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "off",
+    },
+  },
+
   // Must be last, to turn off rules that conflict with Prettier.
   prettier,
 );

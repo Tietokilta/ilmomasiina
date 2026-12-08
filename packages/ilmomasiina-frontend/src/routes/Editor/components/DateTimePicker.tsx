@@ -29,7 +29,7 @@ export default function DateTimePicker({
 }: Props) {
   const {
     input: { value, onChange, onBlur },
-  } = useField(name);
+  } = useField<Date | null>(name);
   const {
     t,
     i18n: { language },

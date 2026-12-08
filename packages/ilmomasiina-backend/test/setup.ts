@@ -1,4 +1,6 @@
 import { faker } from "@faker-js/faker";
+import type { FastifyInstance } from "fastify";
+import type { Sequelize } from "sequelize";
 import { afterAll, beforeAll, beforeEach, expect, RunnerTaskBase, vi } from "vitest";
 
 import type { ErrorCode, ErrorResponse } from "@tietokilta/ilmomasiina-models";
@@ -16,43 +18,36 @@ import { testUser } from "./testData";
 const needsDb = (suite: RunnerTaskBase) => suite.name.includes("test/routes");
 const needsApi = (suite: RunnerTaskBase) => suite.name.includes("test/routes");
 
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unnecessary-condition */
+// Handles for teardown. Vitest isolates test files, so these stay unset in files that don't need them.
+let db: Sequelize | undefined;
+let app: FastifyInstance | undefined;
 
 // Common setup for all backend test files: initialize Sequelize & Fastify, tear down at test end.
 // eslint-disable-next-line no-empty-pattern -- vitest requires a destructured argument
 beforeAll(async ({}, suite) => {
   if (needsDb(suite)) {
-    global.sequelize = await setupDatabase();
+    db = await setupDatabase();
     // Drop the trigger that prevents deleting payments to allow test data to be reset.
-    await global.sequelize.query("DROP TRIGGER IF EXISTS payment_prevent_delete ON payment;");
+    await db.query("DROP TRIGGER IF EXISTS payment_prevent_delete ON payment;");
     // Reset settings left by previous runs, as initApp refuses to start if they don't match the environment.
     await Setting.truncate();
     await Setting.createDefaults();
-  } else {
-    global.sequelize = undefined as any;
   }
   if (needsApi(suite)) {
-    global.server = await initApp();
-  } else {
-    global.server = undefined as any;
+    app = await initApp();
+    global.server = app;
   }
 });
 afterAll(async () => {
-  if (global.sequelize) {
-    await closeDatabase();
-    global.sequelize = undefined as any;
-  }
-  if (global.server) {
-    await global.server.close();
-    global.server = undefined as any;
-  }
+  await app?.close();
+  await closeDatabase();
 });
 
 beforeEach(async () => {
   // Ensure deterministic test data.
   faker.seed(133742069);
 
-  if (sequelize) {
+  if (db) {
     // Delete test data that can conflict between tests.
     await User.truncate({ cascade: true, force: true });
     await Payment.truncate({ cascade: true, force: true });
@@ -85,7 +80,7 @@ expect.extend({
     if (!Array.isArray(received) || received.length !== 2) {
       throw new Error("toBeApiError matcher expects an array of [data, response]");
     }
-    const [data, response] = received as [ErrorResponse, InjectResponse];
+    const [data, response] = received as [ErrorResponse | null, InjectResponse];
     if (response.statusCode !== expectedStatus) {
       return {
         pass: false,

@@ -2,9 +2,7 @@ import i18n, { ParseKeys } from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 
-import { i18nResources } from "./locales";
-
-export const defaultNS = ["frontend", "public"] as const;
+import { defaultNS, i18nResources, NS } from "./locales";
 
 export type KnownLanguage = keyof typeof i18nResources;
 export const knownLanguages = Object.keys(i18nResources) as KnownLanguage[];
@@ -43,10 +41,11 @@ if (import.meta.hot) {
   // In development, accept updated translations without reloading the entire app.
   import.meta.hot.accept("./locales", (module) => {
     if (!module) return;
+    // eslint-disable-next-line no-console -- dev only
     console.log("hot reloading i18n resources");
-    const newResources: Record<string, Record<string, string>> = module.i18nResources;
-    for (const lang of Object.keys(newResources)) {
-      for (const ns of Object.keys(newResources[lang])) {
+    const newResources = module.i18nResources as typeof i18nResources;
+    for (const lang of Object.keys(newResources) as KnownLanguage[]) {
+      for (const ns of Object.keys(newResources[lang]) as NS[]) {
         i18n.addResourceBundle(lang, ns, newResources[lang][ns], true, true);
       }
     }

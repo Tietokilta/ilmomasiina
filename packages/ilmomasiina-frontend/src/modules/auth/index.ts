@@ -40,6 +40,7 @@ function getTokenExpiry(jwt: string): number {
       return payload.exp * 1000;
     }
   } catch {
+    // eslint-disable-next-line no-console -- can't do much here
     console.error("Invalid JWT received!");
   }
 

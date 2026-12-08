@@ -1,14 +1,14 @@
 import React from "react";
 
 import { FORM_ERROR } from "final-form";
-import { Alert, Button, Form as BsForm, FormControl } from "react-bootstrap";
+import { Button, Form as BsForm, FormControl } from "react-bootstrap";
 import { Form } from "react-final-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
-import { errorDesc } from "@tietokilta/ilmomasiina-client";
 import FieldFormGroup from "../../components/FieldFormGroup";
-import i18n, { TKey } from "../../i18n";
+import SubmitError from "../../components/SubmitError";
+import i18n from "../../i18n";
 import { loginToast } from "../../modules/auth";
 import { useLoginPlaceholderEmail } from "../../modules/settings";
 import useStore from "../../modules/store";
@@ -80,9 +80,9 @@ const InitialSetup = () => {
       </p>
       <p>{t("initialSetup.welcome2")}</p>
       <Form<FormData> initialValues={initialValues} onSubmit={onSubmit} validate={validate}>
-        {({ handleSubmit, submitting, submitError }) => (
+        {({ handleSubmit, submitting }) => (
           <BsForm onSubmit={handleSubmit} className="ilmo--form">
-            {submitError && <Alert variant="danger">{t(errorDesc<TKey>(submitError, "initialSetup.errors"))}</Alert>}
+            <SubmitError tKeyPrefix="initialSetup.errors" />
             <FieldFormGroup name="email" required label={t("initialSetup.email")}>
               {({ input, meta: { touched, error } }) => (
                 <FormControl

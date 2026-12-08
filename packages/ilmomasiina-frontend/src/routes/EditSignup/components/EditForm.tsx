@@ -17,6 +17,7 @@ import {
 } from "@tietokilta/ilmomasiina-client";
 import { ErrorCode, SignupPaymentStatus, SignupValidationError } from "@tietokilta/ilmomasiina-models";
 import LinkButton from "../../../components/LinkButton";
+import SubmitError from "../../../components/SubmitError";
 import type { TKey } from "../../../i18n";
 import paths from "../../../paths";
 import { useDurationFormatter } from "../../../utils/dateFormat";
@@ -89,18 +90,6 @@ const Payment = ({ disabled, onPay }: PaymentProps) => {
   );
 };
 
-const SubmitError = () => {
-  const { isNew } = useEditSignupContext();
-  const { submitError } = useFormState({ subscription: { submitError: true } });
-  const { t } = useTranslation();
-
-  return submitError ? (
-    <p className="ilmo--form-error">
-      {t(errorDesc<TKey>(submitError, isNew ? "editSignup.signupError" : "editSignup.editError"))}
-    </p>
-  ) : null;
-};
-
 /** The remaining unconfirmed edit time is highlighted when it goes below this value. */
 const EXPIRY_WARNING_THRESHOLD = 5 * 60 * 1000;
 
@@ -134,7 +123,7 @@ const EditableUntil = () => {
   const timeLeft = Math.max(0, confirmableUntil! - now);
   const highlight = timeLeft < EXPIRY_WARNING_THRESHOLD;
   return (
-    <p className={highlight ? "ilmo--form-error" : ""}>
+    <p className={highlight ? "text-danger" : ""}>
       {t("editSignup.editable.unconfirmed", { duration: duration(timeLeft) })}
     </p>
   );
@@ -200,7 +189,7 @@ const EditFormBody = ({ handleSubmit, processing, onDelete, onPay }: BodyProps) 
         </h2>
         <SignupStatusAndPosition />
         <EditableUntil />
-        <SubmitError />
+        <SubmitError tKeyPrefix={isNew ? "editSignup.signupError" : "editSignup.editError"} />
         <BsForm onSubmit={onSubmit} className="ilmo--form">
           <CommonFields />
           <QuestionFields name="answers" />
