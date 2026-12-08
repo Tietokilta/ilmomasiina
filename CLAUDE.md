@@ -62,12 +62,14 @@ The admin-side API is not considered public and may change without notice, even 
 
 ## Technology specifics
 
+- Target browser support is up-to-date Chrome, Firefox and Safari, plus supported ESR/LTS versions of each, roughly comparable to the "Widely available" level. Where possible, use modern web APIs instead of custom code. Latest browsers is acceptable if the functionality degrades gracefully and doesn't hurt UX. Check the `/modern-web-guidance` skill where available.
 - We now only support PostgreSQL, and intend to ditch Sequelize for a more modern ORM. Prefer PostgreSQL-native features for performance and simplicity.
 - Rely on Fastify/TypeBox schemas for request validation and cleaning and response sanitization. Request bodies will only contain the declared properties. Route handlers may return additional fields when it avoids code bloat and unnecessary object copying.
 - If you need user-friendly errors, use Zod for validation and `convertZodError` for react-final-form compatibility; otherwise, use TypeBox's `Value`, as the schemas probably already exist.
 - Derive types from TypeBox schemas instead of redeclaring them.
 - Write all forms in react-final-form; it's performant and keeps the boilerplate low.
 - Prefer react-final-form hooks over `FormSpy`; frontend components do not need to be library-agnostic or composable if it complicates the call site. Use the wrapper hooks already in the project.
+- Use Bootstrap's SCSS variables to match Bootstrap's styling. For theme/branding colors, use the settings-derived CSS variables instead.
 - Do not rely on CSS to hide elements from JSX, just render them conditionally.
 - Tests: use fixed values for things that are likely to cause flakiness. Faker-generated random data is good for nondeterminism and should be used for most fields.
 
