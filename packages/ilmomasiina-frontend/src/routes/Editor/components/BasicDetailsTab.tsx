@@ -131,7 +131,6 @@ const BasicDetailsTab = () => {
       {eventType !== EditorEventType.ONLY_SIGNUP && (
         <FieldRow
           name="date"
-          id="date"
           label={t("editor.basic.startDate")}
           as={DateTimePicker}
           config={dateTimePickerConfig}
@@ -144,7 +143,6 @@ const BasicDetailsTab = () => {
       {eventType !== EditorEventType.ONLY_SIGNUP && (
         <FieldRow
           name="endDate"
-          id="endDate"
           label={t("editor.basic.endDate")}
           help={t("editor.basic.endDate.info")}
           as={DateTimePicker}
@@ -159,7 +157,6 @@ const BasicDetailsTab = () => {
       {eventType !== EditorEventType.ONLY_SIGNUP && (
         <FieldRow
           name="wholeDayEvent"
-          id="wholeDayEvent"
           as={Form.Check}
           type="checkbox"
           checkAlign
@@ -169,7 +166,6 @@ const BasicDetailsTab = () => {
       {eventType !== EditorEventType.ONLY_EVENT && (
         <FieldRow
           name="registrationStartDate"
-          id="registrationStartDate"
           as={DateTimePicker}
           config={dateTimePickerConfig}
           rangeStart={registrationStartDate}
@@ -182,7 +178,6 @@ const BasicDetailsTab = () => {
       {eventType !== EditorEventType.ONLY_EVENT && (
         <FieldRow
           name="registrationEndDate"
-          id="registrationEndDate"
           as={DateTimePicker}
           config={dateTimePickerConfig}
           rangeStart={registrationStartDate}
@@ -226,6 +221,9 @@ const BasicDetailsTab = () => {
       )}
       <FieldRow
         name="category"
+        id="category"
+        // react-widgets adds this suffix to the id of the actual input.
+        controlId="category_input"
         label={t("editor.basic.category")}
         as={Combobox}
         data={allCategories || []}

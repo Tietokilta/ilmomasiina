@@ -27,7 +27,6 @@ export const dateTimePickerConfig: UseFieldConfig<Date | null> = {
 };
 
 type Props = FieldInputProps<Date | null> & {
-  id?: string;
   required?: boolean;
   isInvalid?: boolean;
   /** Whether to edit only the date, without the time of day. */
@@ -43,7 +42,6 @@ type Props = FieldInputProps<Date | null> & {
 /** Date (and time) picker that shows and edits dates in the server's time zone. */
 export default function DateTimePicker({
   name,
-  id,
   value,
   onChange,
   onFocus,
@@ -124,7 +122,6 @@ export default function DateTimePicker({
     <>
       <InputGroup>
         <Form.Control
-          id={id}
           name={name}
           value={text}
           placeholder={dateOnly ? t("datePicker.placeholder.date") : t("datePicker.placeholder.dateTime")}
