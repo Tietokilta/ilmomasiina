@@ -245,6 +245,7 @@
     "editor.tabs.preview": "Preview",
     "editor.tabs.signups": "Signups",
     "editor.errors.invalidSlug": "Only the characters A-Z, a-z, 0-9, - and _ are allowed",
+    "editor.errors.invalidDate": "Invalid date or time",
     "editor.errors.dateInverted": "The event cannot end before it starts",
     "editor.errors.registrationDateInverted": "The signup cannot close before it opens",
     "editor.errors.invalidPrice": "The value is invalid",

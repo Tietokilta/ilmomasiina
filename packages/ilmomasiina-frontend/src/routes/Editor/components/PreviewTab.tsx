@@ -44,7 +44,10 @@ const PreviewTab = () => {
         pending: false,
         event: convertedEvent,
         localizedEvent,
-        registrationOpens: values.registrationStartDate?.getTime() ?? now - 30 * 60 * 60 * 1000,
+        registrationOpens:
+          values.registrationStartDate instanceof Date
+            ? values.registrationStartDate.getTime()
+            : now - 30 * 60 * 60 * 1000,
         preview: { setPreviewingForm },
       },
       {

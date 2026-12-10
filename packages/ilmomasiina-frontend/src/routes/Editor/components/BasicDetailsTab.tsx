@@ -8,7 +8,7 @@ import { PaymentMode } from "@tietokilta/ilmomasiina-models";
 import Combobox from "../../../components/Combobox";
 import FieldRow from "../../../components/FieldRow";
 import SelectBox from "../../../components/SelectBox";
-import { EditorEventType } from "../../../modules/editor/types";
+import { EditorDate, EditorEventType } from "../../../modules/editor/types";
 import { useFrontendNames } from "../../../modules/settings";
 import useStore from "../../../modules/store";
 import { useFieldTouched, useFieldValue } from "../../../utils/fieldHooks";
@@ -83,11 +83,11 @@ const BasicDetailsTab = () => {
   const frontendNames = useFrontendNames();
 
   const eventType = useFieldValue<EditorEventType>("eventType");
-  const date = useFieldValue<Date | null>("date");
-  const endDate = useFieldValue<Date | null>("endDate");
+  const date = useFieldValue<EditorDate>("date");
+  const endDate = useFieldValue<EditorDate>("endDate");
   const wholeDayEvent = useFieldValue<boolean>("wholeDayEvent");
-  const registrationStartDate = useFieldValue<Date | null>("registrationStartDate");
-  const registrationEndDate = useFieldValue<Date | null>("registrationEndDate");
+  const registrationStartDate = useFieldValue<EditorDate>("registrationStartDate");
+  const registrationEndDate = useFieldValue<EditorDate>("registrationEndDate");
 
   useEffect(() => {
     void loadCategories();
@@ -134,7 +134,6 @@ const BasicDetailsTab = () => {
           label={t("editor.basic.startDate")}
           as={DateTimePicker}
           config={dateTimePickerConfig}
-          rangeStart={date}
           rangeEnd={endDate}
           dateOnly={wholeDayEvent}
           required
@@ -148,8 +147,7 @@ const BasicDetailsTab = () => {
           as={DateTimePicker}
           config={dateTimePickerConfig}
           rangeStart={date}
-          rangeEnd={endDate}
-          defaultMonth={date}
+          dateHint={date}
           dateOnly={wholeDayEvent}
           required={wholeDayEvent}
         />
@@ -168,9 +166,8 @@ const BasicDetailsTab = () => {
           name="registrationStartDate"
           as={DateTimePicker}
           config={dateTimePickerConfig}
-          rangeStart={registrationStartDate}
           rangeEnd={registrationEndDate}
-          defaultMonth={date}
+          dateHint={date}
           label={t("editor.basic.registrationStartDate")}
           required
         />
@@ -181,8 +178,7 @@ const BasicDetailsTab = () => {
           as={DateTimePicker}
           config={dateTimePickerConfig}
           rangeStart={registrationStartDate}
-          rangeEnd={registrationEndDate}
-          defaultMonth={registrationStartDate ?? date}
+          dateHint={registrationStartDate ?? date}
           label={t("editor.basic.registrationEndDate")}
           required
         />

@@ -68,13 +68,21 @@
     background-color: var(--bs-tertiary-bg);
   }
 
-  .rdp-selected {
+  .rdp-selected,
+  .rdp-range_start,
+  .rdp-range_end {
     font-size: inherit;
 
-    .rdp-day_button,
-    .rdp-day_button:hover {
+    .rdp-day_button {
       color: var(--ilmo-primary-contrast);
       background-color: var(--bs-primary);
+      // Unset by default when the selected day is inside the previewed range.
+      border-radius: var(--rdp-day_button-border-radius);
+
+      &:hover {
+        background-color: var(--ilmo-primary-hover-bg);
+        border-color: var(--ilmo-primary-hover-border);
+      }
     }
   }
 
