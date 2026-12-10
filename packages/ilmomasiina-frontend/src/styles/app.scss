@@ -70,6 +70,16 @@ strong {
   font-weight: 600;
 }
 
+blockquote {
+  padding-inline: $spacer;
+  border-inline-start: 0.25rem solid var(--bs-border-color);
+  color: var(--bs-secondary-color);
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
 table.table {
   thead {
     th {
