@@ -63,6 +63,9 @@ export type EditorQuota = QuotaUpdate & {
   key: QuotaID;
 };
 
+/** A date in the event editor. Text that can't be parsed is kept as a string, to be rejected by validation. */
+export type EditorDate = Date | string | null;
+
 /** Root form data type for event editor */
 export interface EditorEvent extends Omit<
   Required<EventUpdateBody>,
@@ -71,14 +74,14 @@ export interface EditorEvent extends Omit<
 > {
   eventType: EditorEventType;
 
-  date: Date | null;
-  endDate: Date | null;
+  date: EditorDate;
+  endDate: EditorDate;
   wholeDayEvent: boolean;
 
   questions: EditorQuestion[];
 
-  registrationStartDate: Date | null;
-  registrationEndDate: Date | null;
+  registrationStartDate: EditorDate;
+  registrationEndDate: EditorDate;
   quotas: EditorQuota[];
   useOpenQuota: boolean;
   openQuotaSize: number | null;

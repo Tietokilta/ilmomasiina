@@ -39,14 +39,14 @@ export default function useLocalizedFieldProps({
   required,
   defaultAsPlaceholder,
 }: LocalizedFieldOptions): LocalizedProps {
-  const defaultLangValue = useFieldValue<string>(baseName);
+  const defaultLangValue = useFieldValue<string | null>(baseName);
   const { t } = useTranslation();
 
   const { isDefaultLanguage, name } = useLocalizedFieldInfo(baseName);
 
   const placeholder =
     !isDefaultLanguage && defaultAsPlaceholder
-      ? { placeholder: `${t("editor.inheritedFromDefaultLanguage")}${defaultLangValue}` }
+      ? { placeholder: `${t("editor.inheritedFromDefaultLanguage")}${defaultLangValue ?? ""}` }
       : {};
 
   return {

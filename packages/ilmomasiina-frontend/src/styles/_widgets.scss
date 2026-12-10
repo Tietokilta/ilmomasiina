@@ -6,7 +6,7 @@
   $widget-bg: $input-bg,
   $widget-disabled-bg: $input-disabled-bg,
   $widget-border-color: $input-border-color,
-  $widget-focus-box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-primary-rgb), 0.25),
+  $widget-focus-box-shadow: 0 0 0 $focus-ring-width rgba(var(--bs-primary-rgb), $focus-ring-opacity),
   $input-bg: $input-bg,
   $input-disabled-bg: $input-disabled-bg,
   $input-color: $input-color,
@@ -22,9 +22,98 @@
   $components: ("Combobox")
 );
 
-// Stop combobox input showing through datepicker
-.rw-combobox-input {
-  z-index: auto !important;
+// Map react-day-picker variables to the Bootstrap theme. Theme colors use the runtime variables so admin-configured
+// colors apply.
+.ilmo--datepicker-popover {
+  padding: $popover-body-padding-y $popover-body-padding-x;
+  color: $popover-body-color;
+  background-color: $popover-bg;
+  border: $popover-border-width solid $popover-border-color;
+  border-radius: $popover-border-radius;
+  box-shadow: $popover-box-shadow;
+  accent-color: var(--bs-primary);
+
+  // Without anchor positioning (Firefox), the popover stays centered in the viewport.
+  @supports (position-area: block-end) {
+    inset: auto;
+    margin: $dropdown-spacer 0;
+    // Implicitly anchored to the button that opens it, extending towards the start of the input.
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block;
+  }
+
+  .rdp-root {
+    --rdp-accent-color: var(--bs-primary);
+    --rdp-accent-background-color: var(--bs-primary-bg-subtle);
+    --rdp-today-color: var(--bs-primary);
+    --rdp-range_start-color: var(--ilmo-primary-contrast);
+    --rdp-range_end-color: var(--ilmo-primary-contrast);
+    --rdp-range_middle-color: var(--bs-body-color);
+    --rdp-day-height: 2.25rem;
+    --rdp-day-width: 2.25rem;
+    --rdp-day_button-height: 2.125rem;
+    --rdp-day_button-width: 2.125rem;
+    --rdp-day_button-border-radius: var(--bs-border-radius);
+    --rdp-week_number-border-radius: var(--bs-border-radius);
+    --rdp-nav-height: 2.25rem;
+    --rdp-nav_button-height: 2rem;
+    --rdp-nav_button-width: 2rem;
+  }
+
+  .rdp-month_caption {
+    font-size: $font-size-base;
+  }
+
+  .rdp-day_button:hover {
+    background-color: var(--bs-tertiary-bg);
+  }
+
+  .rdp-selected,
+  .rdp-range_start,
+  .rdp-range_end {
+    font-size: inherit;
+
+    .rdp-day_button {
+      color: var(--ilmo-primary-contrast);
+      background-color: var(--bs-primary);
+      // Unset by default when the selected day is inside the previewed range.
+      border-radius: var(--rdp-day_button-border-radius);
+
+      &:hover {
+        background-color: var(--ilmo-primary-hover-bg);
+        border-color: var(--ilmo-primary-hover-border);
+      }
+    }
+  }
+
+  .rdp-week_number {
+    color: var(--bs-secondary-color);
+  }
+}
+
+// Like a focused input, raise the input over its buttons so the focus ring isn't hidden. Bootstrap has no variable
+// for this z-index. The validation states match the specificity of Bootstrap's input group z-index rules for them.
+.input-group:has(+ :popover-open) > .form-control {
+  &,
+  &.is-valid,
+  &.is-invalid {
+    z-index: 5;
+  }
+}
+
+.ilmo--datepicker-time {
+  display: flex;
+  align-items: center;
+  gap: $spacer * 0.5;
+  margin-top: $spacer * 0.5;
+
+  .form-label {
+    margin: 0;
+  }
+
+  .form-control {
+    width: auto;
+  }
 }
 
 // Invalid state for the Combobox wrapper, matching Bootstrap's invalid inputs.

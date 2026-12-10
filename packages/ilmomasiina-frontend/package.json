@@ -13,6 +13,8 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
+    "@daypicker/react": "^10.0.2",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -32,7 +34,6 @@
     "react": "^19.3.0",
     "react-bootstrap": "3.0.0-beta.5",
     "react-countdown": "^2.3.6",
-    "react-datepicker": "^8.10.0",
     "react-dom": "^19.3.0",
     "react-final-form": "^6.5.9",
     "react-final-form-arrays": "^3.1.4",

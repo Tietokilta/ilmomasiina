@@ -10,7 +10,7 @@ import { toast } from "react-toastify";
 
 import { ApiError, errorDesc } from "@tietokilta/ilmomasiina-client";
 import type { TKey } from "../../../i18n";
-import { selectFormData, serverEventToEditor } from "../../../modules/editor/selectors";
+import { prepareEditorEvent, selectFormData, serverEventToEditor } from "../../../modules/editor/selectors";
 import type { EditorEvent } from "../../../modules/editor/types";
 import useStore from "../../../modules/store";
 import paths from "../../../paths";
@@ -98,7 +98,7 @@ const mutators = {
 } satisfies typeof arrayMutators;
 
 function validate(event: EditorEvent) {
-  const result = editorSchema.safeParse(event);
+  const result = editorSchema.safeParse(prepareEditorEvent(event));
   return result.success ? undefined : convertZodError(result.error);
 }
 

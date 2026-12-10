@@ -65,6 +65,13 @@ export function useTimezone(): string {
   return useSettings().timezone;
 }
 
+/** Returns the time zone for displaying dates. Usable outside React, as settings are loaded before rendering. */
+export function getTimezone(): string {
+  const { settings } = useSettingsStore.getState();
+  if (!settings) throw new Error("Settings need to be loaded before rendering");
+  return settings.timezone;
+}
+
 /** Returns the default language for the site. Usable outside React, as settings are loaded before rendering. */
 export function getDefaultLanguage(): string {
   const { settings } = useSettingsStore.getState();

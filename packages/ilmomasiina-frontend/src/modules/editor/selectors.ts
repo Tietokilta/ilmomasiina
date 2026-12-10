@@ -1,10 +1,12 @@
+import { tz } from "@date-fns/tz";
+import { set, startOfDay } from "date-fns";
 import { createSelector } from "reselect";
 
 import { AdminEventResponse, OPTION_QUESTION_TYPES, PaymentMode } from "@tietokilta/ilmomasiina-models";
 import i18n from "../../i18n";
-import { getDefaultLanguage } from "../settings";
+import { getDefaultLanguage, getTimezone } from "../settings";
 import type { Root } from "../store";
-import { ConvertedEditorEvent, EditorEvent, EditorEventType } from "./types";
+import { ConvertedEditorEvent, EditorDate, EditorEvent, EditorEventType } from "./types";
 
 export const defaultEvent = (): EditorEvent => ({
   eventType: EditorEventType.EVENT_WITH_SIGNUP,
@@ -56,22 +58,16 @@ export function eventType(event: AdminEventResponse): EditorEventType {
   return EditorEventType.EVENT_WITH_SIGNUP;
 }
 
-/** Returns a copy of the date set to the first moment of its (local) day. */
-const startOfDay = (date: Date) => {
-  const start = new Date(date);
-  start.setHours(0, 0, 0, 0);
-  return start;
-};
+/** Returns the first moment of the date's day in the server's time zone. */
+const startOfDayInZone = (date: Date) => new Date(+startOfDay(date, { in: tz(getTimezone()) }));
 
-/** Returns a copy of the date set to the last minute (23:59:00.000) of its (local) day. */
-const endOfDay = (date: Date) => {
-  const end = new Date(date);
-  end.setHours(23, 59, 0, 0);
-  return end;
-};
+/** Returns the last minute (23:59:00.000) of the date's day in the server's time zone. */
+const endOfDayInZone = (date: Date) =>
+  // Note: endOfDay() sets 23:59:59.999, so it's simpler to just do this manually.
+  new Date(+set(date, { hours: 23, minutes: 59, seconds: 0, milliseconds: 0 }, { in: tz(getTimezone()) }));
 
 const isWholeDay = (date: Date, endDate: Date) =>
-  date.getTime() === startOfDay(date).getTime() && endDate.getTime() === endOfDay(endDate).getTime();
+  date.getTime() === startOfDayInZone(date).getTime() && endDate.getTime() === endOfDayInZone(endDate).getTime();
 
 export const serverEventToEditor = (event: AdminEventResponse): EditorEvent => {
   const date = event.date ? new Date(event.date) : null;
@@ -121,19 +117,38 @@ export const serverEventToEditor = (event: AdminEventResponse): EditorEvent => {
   };
 };
 
-export const editorEventToServer = (form: EditorEvent): ConvertedEditorEvent => {
-  const date = form.date !== null && form.wholeDayEvent ? startOfDay(form.date) : form.date;
-  const endDate = form.endDate !== null && form.wholeDayEvent ? endOfDay(form.endDate) : form.endDate;
+/** Converts the dates in the form to those that will be saved. Used before both validation and saving. */
+export const prepareEditorEvent = (form: EditorEvent): EditorEvent => {
+  const prepared = { ...form };
+  // Expand whole-day events to full days.
+  if (form.wholeDayEvent) {
+    if (form.date instanceof Date) prepared.date = startOfDayInZone(form.date);
+    if (form.endDate instanceof Date) prepared.endDate = endOfDayInZone(form.endDate);
+  }
+  // Drop dates if the chosen event type doesn't involve them.
+  if (form.eventType === EditorEventType.ONLY_SIGNUP) {
+    prepared.date = null;
+    prepared.endDate = null;
+  }
+  if (form.eventType === EditorEventType.ONLY_EVENT) {
+    prepared.registrationStartDate = null;
+    prepared.registrationEndDate = null;
+  }
+  return prepared;
+};
 
+// editorEventToServer is also used for preview, where the form may contain invalid dates as strings.
+// Zod validation stops them before submission.
+const dateToString = (date: EditorDate) => (date instanceof Date ? date.toISOString() : null);
+
+export const editorEventToServer = (rawForm: EditorEvent): ConvertedEditorEvent => {
+  const form = prepareEditorEvent(rawForm);
   return {
     ...form,
-    // Drop dates if the chosen event type doesn't involve them.
-    date: form.eventType === EditorEventType.ONLY_SIGNUP ? null : (date?.toISOString() ?? null),
-    endDate: form.eventType === EditorEventType.ONLY_SIGNUP ? null : (endDate?.toISOString() ?? null),
-    registrationStartDate:
-      form.eventType === EditorEventType.ONLY_EVENT ? null : (form.registrationStartDate?.toISOString() ?? null),
-    registrationEndDate:
-      form.eventType === EditorEventType.ONLY_EVENT ? null : (form.registrationEndDate?.toISOString() ?? null),
+    date: dateToString(form.date),
+    endDate: dateToString(form.endDate),
+    registrationStartDate: dateToString(form.registrationStartDate),
+    registrationEndDate: dateToString(form.registrationEndDate),
     // Set open quota size to zero if an open quota is not used.
     openQuotaSize: form.useOpenQuota && form.openQuotaSize ? form.openQuotaSize : 0,
     // Drop prices from quotas and questions if payments are not used, and replace null prices with 0.
