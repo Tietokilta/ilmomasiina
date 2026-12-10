@@ -18,8 +18,8 @@ const TIME_FORMAT = "HH:mm";
 
 const BROWSER_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** Rejects partially typed years, e.g. "1.1.202" parsing as year 202. */
-const MIN_YEAR = 1900;
+/** Requires a two- or four-digit year, as date-fns also accepts e.g. "1.1.2" and "1.1.202". */
+const TYPED_DATE_REGEX = /^\d+\.\d+\.(\d{2}|\d{4})\b/;
 
 /** The field config to use with this component, so that null values aren't passed as "". */
 export const dateTimePickerConfig: UseFieldConfig<Date | null> = {
@@ -68,20 +68,23 @@ export default function DateTimePicker({
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? (value ? format(value, textFormat, inZone) : "");
 
-  const onTextChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const newText = event.target.value.trim();
-    setDraft(event.target.value);
+  const commitDraft = () => {
+    if (draft === null) return;
+    // Show the current value again, reformatting the typed date or discarding it if it's invalid.
+    setDraft(null);
+    const newText = draft.trim();
     if (!newText) {
       onChange(null);
       return;
     }
+    if (!TYPED_DATE_REGEX.test(newText)) return;
     // Also accept a plain date when editing the time, defaulting to midnight.
     const formats = dateOnly ? [DATE_FORMAT] : [DATE_TIME_FORMAT, DATE_FORMAT];
     for (const full of formats) {
       // Also accept two-digit years, e.g. "1.1.27", which date-fns resolves to the nearest matching year.
-      for (const fmt of [full, full.replace("yyyy", "yy")]) {
+      for (const fmt of [full.replace("yyyy", "yy"), full]) {
         const parsed = parse(newText, fmt, new Date(), inZone);
-        if (isValid(parsed) && parsed.getFullYear() >= MIN_YEAR) {
+        if (isValid(parsed)) {
           onChange(new Date(+parsed));
           return;
         }
@@ -90,10 +93,10 @@ export default function DateTimePicker({
   };
 
   const onTextKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Don't submit the form when confirming a typed date; reformat it instead.
+    // Don't submit the form when confirming a typed date.
     if (event.key === "Enter") {
       event.preventDefault();
-      setDraft(null);
+      commitDraft();
     }
   };
 
@@ -106,15 +109,13 @@ export default function DateTimePicker({
   };
 
   const onTimeChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const time = parse(event.target.value, TIME_FORMAT, new Date(), inZone);
-    if (!isValid(time)) return;
-    const hours = getHours(time, inZone);
-    const minutes = getMinutes(time, inZone);
+    if (!event.target.value) return;
+    const [hours, minutes] = event.target.value.split(":").map(Number);
     onChange(new Date(+set(value ?? new Date(), { hours, minutes, seconds: 0, milliseconds: 0 }, inZone)));
   };
 
   const modifiers: Record<string, Matcher | undefined> =
-    rangeStart && rangeEnd && rangeStart <= rangeEnd
+    rangeStart && rangeEnd && rangeStart < rangeEnd
       ? { range_start: rangeStart, range_end: rangeEnd, range_middle: { after: rangeStart, before: rangeEnd } }
       : {};
 
@@ -128,11 +129,11 @@ export default function DateTimePicker({
           autoComplete="off"
           required={required}
           isInvalid={isInvalid}
-          onChange={onTextChange}
+          onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onTextKeyDown}
           onFocus={onFocus}
           onBlur={() => {
-            setDraft(null);
+            commitDraft();
             onBlur();
           }}
         />
