@@ -130,6 +130,16 @@ const BasicDetailsTab = () => {
       />
       {eventType !== EditorEventType.ONLY_SIGNUP && (
         <FieldRow
+          name="wholeDayEvent"
+          label={t("editor.basic.wholeDay")}
+          as={Form.Check}
+          type="checkbox"
+          checkAlign
+          checkLabel={t("editor.basic.wholeDay.check")}
+        />
+      )}
+      {eventType !== EditorEventType.ONLY_SIGNUP && (
+        <FieldRow
           name="date"
           label={t("editor.basic.startDate")}
           as={DateTimePicker}
@@ -150,15 +160,6 @@ const BasicDetailsTab = () => {
           dateHint={date}
           dateOnly={wholeDayEvent}
           required={wholeDayEvent}
-        />
-      )}
-      {eventType !== EditorEventType.ONLY_SIGNUP && (
-        <FieldRow
-          name="wholeDayEvent"
-          as={Form.Check}
-          type="checkbox"
-          checkAlign
-          checkLabel={t("editor.basic.wholeDay.check")}
         />
       )}
       {eventType !== EditorEventType.ONLY_EVENT && (
