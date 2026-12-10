@@ -178,8 +178,10 @@ B-tier App Service Plans have been tried and at least B1 doesn't seem to handle 
         - *Options:* Single Container
         - *Image Source:* Private Registry
         - *Server URL:* `https://ghcr.io`
-        - *Image and tag:*  `tietokilta/ilmomasiina:latest`
-          - This runs the latest stable version. If you want to pin a specific version, replace `latest` with the version, e.g. `3.0.0`.
+        - *Image and tag:*  `tietokilta/ilmomasiina:3`
+          - This runs the latest stable 3.x version. Major versions typically require manual changes to configuration, so this is recommended.
+          - If you want to pin a specific version, replace `3` with the version, e.g. `3.0.0`.
+          - You can also use `latest` to run the latest stable version, but this may break your installation when a new major version is released.
     - *Networking* step:
         - *Enable public access:* On
     - *Monitoring* and *Tags* can be skipped
@@ -215,11 +217,13 @@ If you don't want to use Docker Compose, or already have a database, you can run
 1. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin and read the instructions within.
 2. Run the container manually or with e.g. `systemd`.
       ```
-      docker run -it --rm --init --env-file=.env -p 3000:3000 ghcr.io/tietokilta/ilmomasiina:latest
+      docker run -it --rm --init --env-file=.env -p 3000:3000 ghcr.io/tietokilta/ilmomasiina:3
       ```
     - You might have to add stuff here to e.g. allow database connections.
       - In particular, `--network host` allows connecting to a database running on `localhost` on the host machine. Remove `-p 3000:3000` when using this.
-    - This runs the latest stable version. If you want to pin a specific version, replace `latest` with the version, e.g. `3.0.0`.
+    - This runs the latest stable 3.x version. Major versions typically require manual changes to configuration, so this is recommended.
+    - If you want to pin a specific version, replace `3` with the version, e.g. `3.0.0`.
+    - You can also use `latest` to run the latest stable version, but this may break your installation when a new major version is released.
 3. Access the app at <http://localhost:3000>.
 
 ### Running without Docker
