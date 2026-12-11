@@ -57,7 +57,7 @@ export async function getLanguage(language: string | null): Promise<string> {
   return isKnownLanguage(language) ? language : getDefaultLanguage();
 }
 
-/** Creates an invite.ics attachment for the event, or returns null if the event lacks a start or end date. */
+/** Creates an invite.ics attachment for the event, or returns null if the event is signup-only. */
 async function createICalAttachment(event: Event, language: string): Promise<AbstractMailAttachment | null> {
   if (!isICalExportable(event)) return null;
 

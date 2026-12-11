@@ -48,7 +48,9 @@ export default async function updateEvent(
       });
       event.questions = await Question.findAll({
         where: { eventId: event.id },
-        attributes: ["id"],
+        // options and order are needed by validateLanguages() if questions aren't updated
+        attributes: ["id", "options"],
+        order: [["order", "ASC"]],
         transaction,
         lock: Transaction.LOCK.UPDATE,
       });

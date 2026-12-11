@@ -12,6 +12,7 @@ const ACTIONS = [
   [AuditEvent.PUBLISH_EVENT, "auditLog.filter.action.publishEvent"],
   [AuditEvent.UNPUBLISH_EVENT, "auditLog.filter.action.unpublishEvent"],
   [AuditEvent.DELETE_EVENT, "auditLog.filter.action.deleteEvent"],
+  [AuditEvent.MIGRATE_EVENT, "auditLog.filter.action.migrateEvent"],
   [AuditEvent.CREATE_SIGNUP, "auditLog.filter.action.createSignup"],
   [AuditEvent.EDIT_SIGNUP, "auditLog.filter.action.editSignup"],
   [AuditEvent.DELETE_SIGNUP, "auditLog.filter.action.deleteSignup"],

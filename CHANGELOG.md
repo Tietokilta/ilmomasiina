@@ -2,12 +2,6 @@
 
 ## 3.0.0-dev
 
-**TODO:**
-
-- The backend no longer allows saving questions with duplicate or ambiguous options (TODO)
-- Event end date is now required (TODO)
-- Migration support for MySQL to PostgreSQL
-
 **Breaking changes:**
 
 - Removed support for MySQL databases; only PostgreSQL is supported from now on
@@ -29,11 +23,19 @@
   - Paid signups cannot be edited or deleted by users after payment, unless the price does not change
   - Custom frontends should be updated to support payments if enabled
   - New error codes and locale strings related to payments
+- End time is now required for events.
+  - If an event has no end time, it is automatically set to 4 hours after the start time. **Check your audit log
+    for affected events.**
+- Question options are now validated more strictly.
+  - Empty question options are no longer allowed in the default language and will be filled with `-` when migrated.
+  - Duplicate question options are no longer allowed and will be deduplicated when migrated.
+  - Translated question options may no longer duplicate the text of options in other positions. Such options will
+    be reverted to the default language when migrated.
+  - **Check your audit log for affected events.**
 - Removed support for the `EMAIL_BASE_URL` environment variable. Use `BASE_URL` and/or `FRONTENDS` instead.
 - Removed support for the `MAIL_DEFAULT_LANG` environment variable. Use `DEFAULT_LANGUAGE` instead.
 - Removed support for the `EVENT_DETAILS_URL`, `EDIT_SIGNUP_URL` and `ADMIN_URL` environment variables.
   Use the new `FRONTENDS` system instead.
-- **Admin API:** Empty question options are no longer allowed in the default language.
 - **Admin API**: Removed unnecessary fields from `GET /api/admin/events`.
 - **ilmomasiina-models**: Removed database models (moved to `ilmomasiina-backend`).
 
@@ -49,6 +51,7 @@
 **Bug fixes and improvements:**
 
 - The event editor now shows datetimes correctly in the server's timezone
+- Question options are no longer limited to a combined 255 characters
 - Upgraded development tooling to (semi-)modern versions, including TypeScript 6/7, tsx, Vite 8, ESLint 9
 - Upgraded most other dependencies to modern versions
 - Added lots of backend tests
