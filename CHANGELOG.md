@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0-dev
+
+2.2.0 will most likely be the final release of Ilmomasiina 2.x. Its main purpose is to provide a migration path.
+
+**Features:**
+
+- Added a script to migrate MySQL/MariaDB databases to PostgreSQL for Ilmomasiina v3.x. See [migration.md](docs/migration.md).
+
+**Breaking changes to Docker Compose:**
+
+- Fixed the Docker Compose files to pin PostgreSQL 18.
+  - Updated volume paths to work with PostgreSQL 18. If you somehow miraculously got these to work
+    previously without modification, you likely need to fix your data volume.
+
 ## 2.1.1
 
 **Bug fixes and improvements:**

@@ -8,12 +8,14 @@ version: '3.2'
 
 services:
   database:
-    image: postgres:latest
+    image: postgres:18
     restart: always
     environment:
       - POSTGRES_PASSWORD=$DB_PASSWORD
       - POSTGRES_USER=$DB_USER
       - POSTGRES_DB=$DB_DATABASE
+    volumes:
+      - db-data:/var/lib/postgresql
 
   ilmomasiina:
     build:
@@ -53,7 +55,10 @@ services:
 #    volumes:
 #      - "frontend:/usr/share/nginx/html"
 
-#volumes:
+volumes:
+  db-data:
+    # Contains the PostgreSQL database data.
+    # This volume is required for production use, otherwise the database will be lost on container restart.
 #  frontend:
     # Contains static files of the ilmomasiina-frontend.
     # To achieve better performance under high loads, these files
