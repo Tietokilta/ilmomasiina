@@ -52,6 +52,7 @@
 
 - The event editor now shows datetimes correctly in the server's timezone
 - Question options are no longer limited to a combined 255 characters
+- Signup editing no longer breaks when editing in a different language
 - Upgraded development tooling to (semi-)modern versions, including TypeScript 6/7, tsx, Vite 8, ESLint 9
 - Upgraded most other dependencies to modern versions
 - Added lots of backend tests

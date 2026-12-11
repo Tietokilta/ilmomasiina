@@ -4,8 +4,11 @@ import type {
   UserEventListItem,
   UserEventResponse,
 } from "@tietokilta/ilmomasiina-models";
+import { OPTION_QUESTION_TYPES } from "@tietokilta/ilmomasiina-models";
+import { questionHasPrices } from "./paymentUtils";
 
 type EventForEditSignup = SignupForEditResponse["event"];
+type SignupAnswer = SignupForEdit["answers"][number];
 
 /** Overrides localized properties in the event and quotas with localized versions.
  *
@@ -74,4 +77,83 @@ export function getLocalizedSignup({ event, signup }: SignupForEditResponse, lan
       title: locale.quotas[quotaIndex]?.title ?? signup.quota.title,
     },
   };
+}
+
+/** Translates answers to select and checkbox questions to the given language, regardless
+ * of their current language.
+ *
+ * If the language version is not set or found (including invalid languages), translates to the
+ * default language.
+ *
+ * Answers that do not match any option are kept as is, or removed if `removeUnknown` is set.
+ *
+ * If `keepPaidQuestions` is set, answers to paid questions in that array are used.
+ */
+export function localizeAnswers(
+  event: UserEventResponse | EventForEditSignup,
+  answers: SignupAnswer[],
+  language: string | null | undefined,
+  removeUnknown = false,
+  keepPaidQuestions?: SignupAnswer[],
+): SignupAnswer[] {
+  const localizedEvent = getLocalizedEvent(event, language ?? event.defaultLanguage);
+
+  return answers.map(({ questionId, answer }) => {
+    const questionIndex = event.questions.findIndex((question) => question.id === questionId);
+    const question = event.questions[questionIndex];
+    // For missing or non-option questions, no translation is needed.
+    if (questionIndex === -1 || !OPTION_QUESTION_TYPES.includes(question.type)) {
+      return { questionId, answer };
+    }
+
+    if (keepPaidQuestions && questionHasPrices(question)) {
+      const previousAnswer = keepPaidQuestions.find((a) => a.questionId === questionId);
+      if (previousAnswer) return previousAnswer;
+    }
+
+    const translation = new Map(
+      // Gather all options for the question from all languages.
+      [
+        question.options,
+        ...Object.values(event.languages).map((locale) => locale.questions[questionIndex]?.options),
+      ].flatMap(
+        (options) =>
+          options
+            // Map each option to its localized version.
+            ?.map((option, index) => [option, localizedEvent.questions[questionIndex].options![index]] as const)
+            // Drop empty options, which are never valid.
+            .filter(([option]) => option !== "") ?? [],
+      ),
+    );
+
+    if (!Array.isArray(answer)) {
+      return {
+        questionId,
+        answer: translation.get(answer) ?? (removeUnknown ? "" : answer),
+      };
+    }
+    return {
+      questionId,
+      // Translate each answer chosen. Drop duplicates; 2.x server versions allowed duplicate valid answers.
+      answer: Array.from(
+        new Set(
+          answer
+            .map((option: string) => translation.get(option) ?? (removeUnknown ? null : option))
+            .filter((a) => a !== null),
+        ),
+      ),
+    };
+  });
+}
+
+/** Translates answers to select and checkbox questions to the event's default language,
+ * regardless of their current language.
+ *
+ * Answers that do not match any option are removed.
+ */
+export function normalizeAnswers(
+  event: UserEventResponse | EventForEditSignup,
+  answers: SignupAnswer[],
+): SignupAnswer[] {
+  return localizeAnswers(event, answers, event.defaultLanguage, true);
 }
