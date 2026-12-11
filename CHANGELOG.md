@@ -7,6 +7,14 @@
 **Features:**
 
 - Added a script to migrate MySQL/MariaDB databases to PostgreSQL for Ilmomasiina v3.x. See [migration.md](docs/migration.md).
+- Admins are now notified on the event list page about relevant server health topics:
+  - When a new version of Ilmomasiina is available.
+    - This is enabled by default in the official Docker images; set `VERSION_CHECK_URL` to empty to disable.
+    - Set `VERSION_CHECK_URL` to enable version checking on custom builds.
+  - If the server uses a MySQL/MariaDB database, which won't be supported by Ilmomasiina 3.0.
+    - Set `IGNORE_DEPRECATED_MYSQL=true` to hide this.
+  - If the server runs a prerelease version of Ilmomasiina.
+    - Set `IGNORE_UNSUPPORTED_PRERELEASE_BUILD=true` to hide this.
 
 **Breaking changes to Docker Compose:**
 

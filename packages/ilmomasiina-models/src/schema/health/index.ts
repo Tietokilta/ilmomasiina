@@ -4,6 +4,9 @@ import { PrereleaseType, UpdateCheckError } from "../../enum";
 import { Nullable } from "../utils";
 
 export const healthResponse = Type.Object({
+  currentVersion: Type.String({
+    description: "The version of Ilmomasiina currently running.",
+  }),
   prerelease: Nullable(Type.Enum(PrereleaseType), {
     description: "Indicates a prerelease version of Ilmomasiina is running.",
   }),
@@ -14,7 +17,7 @@ export const healthResponse = Type.Object({
     description: "Indicates a new release of Ilmomasiina is available.",
   }),
   mysql: Type.Boolean({
-    description: "Indicates the server is using a MySQL database.",
+    description: "Indicates the server is using a MySQL or MariaDB database.",
   }),
 });
 

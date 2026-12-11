@@ -1,5 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { Sequelize } from "sequelize";
+import { Mock } from "vitest";
 
 import EmailService from "../src/mail";
 import { User } from "../src/models/user";

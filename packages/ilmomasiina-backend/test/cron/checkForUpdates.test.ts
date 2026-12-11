@@ -87,6 +87,21 @@ describe("checkForUpdates()", () => {
     expect(updateCheckError).toBe(UpdateCheckError.REQUEST_ERROR);
   });
 
+  test("clears the error after a successful check", async () => {
+    consoleError.mockImplementation(() => {}); // Silence expected error log
+
+    const { updateCheckError } = await setupAndCallCheckForUpdates({
+      fetchMock: async () => ({ ok: false, status: 403, statusText: "Forbidden" }) as Response,
+    });
+    expect(updateCheckError).toBe(UpdateCheckError.REQUEST_ERROR);
+
+    fetchSpy.mockResolvedValue({ ok: true, json: async () => [{ name: "v2.0.0" }] } as Response);
+    // Use the module instance already set up above
+    const { default: checkForUpdates, getUpdateCheckError } = await import("../../src/cron/checkForUpdates");
+    await checkForUpdates();
+    expect(getUpdateCheckError()).toBeNull();
+  });
+
   test("sets INVALID_RESPONSE when response does not match schema", async () => {
     consoleError.mockImplementation(() => {}); // Silence expected error log
 

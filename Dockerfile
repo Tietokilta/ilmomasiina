@@ -44,6 +44,10 @@ FROM node:24-alpine
 ARG VERSION
 ENV VERSION=$VERSION
 
+# Default URL for version checks, can be overridden at runtime
+ARG VERSION_CHECK_URL
+ENV VERSION_CHECK_URL=$VERSION_CHECK_URL
+
 # Default to production
 ENV NODE_ENV=production
 

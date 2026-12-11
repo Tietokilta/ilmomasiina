@@ -25,7 +25,7 @@
     "health.updateCheckError.invalidVersions": "Failed to check for updates because no valid version numbers were found in the response. Please check the <1>server configuration</1>.",
     "health.updateCheckError.invalidPackageVersion": "Failed to check for updates because the server version field is in an invalid format. Please check the <1>server configuration</1>.",
     "health.updateAvailable": "A new version of Ilmomasiina is available: <1>{{newVersion}}</1>. You are currently running version {{currentVersion}}.",
-    "health.mysql": "The server is using a MySQL database. Ilmomasiina 3.0 will not support MySQL, and you will need to <1>migrate</1> before upgrading. If you want to continue using MySQL and Ilmomasiina 2.x, you can hide this notification in the <3>server settings</3>.",
+    "health.mysql": "The server is using a MySQL or MariaDB database. Ilmomasiina 3.0 will not support it, and you will need to <1>migrate to PostgreSQL</1> before upgrading. If you want to continue using Ilmomasiina 2.x, you can hide this notification in the <3>server settings</3>.",
     "adminEvents.title": "Manage events",
     "adminEvents.title.past": "Past events",
     "adminEvents.loadError.default.description": "Failed to load events. $t(errors.contactAdmin)",

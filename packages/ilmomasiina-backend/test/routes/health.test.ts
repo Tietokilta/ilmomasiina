@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { PrereleaseType, UpdateCheckError } from "@tietokilta/ilmomasiina-models";
+import { HealthResponse, PrereleaseType, UpdateCheckError } from "@tietokilta/ilmomasiina-models";
+import * as packageJson from "../../package.json";
+import { prereleaseType as actualPrereleaseType } from "../../src/cron/checkForUpdates";
 
 describe("getServerHealth", () => {
   beforeEach(() => {
@@ -23,6 +25,7 @@ describe("getServerHealth", () => {
     updateCheckError?: UpdateCheckError | null;
   }) {
     vi.doMock("../../src/cron/checkForUpdates", () => ({
+      currentVersion: "2.0.0",
       getUpdateAvailable: () => updateAvailable,
       getUpdateCheckError: () => updateCheckError,
       prereleaseType,
@@ -31,8 +34,10 @@ describe("getServerHealth", () => {
       default: {
         ignorePrereleaseBuild,
         ignoreMysqlDeprecation,
-        dbDialect,
       },
+    }));
+    vi.doMock("../../src/models", () => ({
+      getSequelize: () => ({ getDialect: () => dbDialect }),
     }));
 
     const { default: getServerHealth } = await import("../../src/routes/admin/health/getServerHealth");
@@ -48,6 +53,7 @@ describe("getServerHealth", () => {
     const result = await setupAndCallHandler({});
 
     expect(result).toEqual({
+      currentVersion: "2.0.0",
       prerelease: null,
       updateAvailable: null,
       updateCheckError: null,
@@ -88,10 +94,8 @@ describe("getServerHealth", () => {
     expect(result.updateCheckError).toBe(UpdateCheckError.REQUEST_ERROR);
   });
 
-  test("returns mysql true when using MySQL database", async () => {
-    const result = await setupAndCallHandler({
-      dbDialect: "mysql",
-    });
+  test.each(["mysql", "mariadb"])("returns mysql true when using %s database", async (dbDialect) => {
+    const result = await setupAndCallHandler({ dbDialect });
 
     expect(result.mysql).toBe(true);
   });
@@ -113,10 +117,36 @@ describe("getServerHealth", () => {
     });
 
     expect(result).toEqual({
+      currentVersion: "2.0.0",
       prerelease: PrereleaseType.RC,
       updateAvailable: "2.5.0",
       updateCheckError: null,
       mysql: true,
     });
+  });
+});
+
+describe("GET /api/admin/health", () => {
+  test("returns server health", async () => {
+    const response = await server.inject({
+      method: "GET",
+      url: "/api/admin/health",
+      headers: { authorization: adminToken },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<HealthResponse>()).toEqual({
+      currentVersion: packageJson.version,
+      prerelease: actualPrereleaseType,
+      updateAvailable: null,
+      updateCheckError: null,
+      mysql: sequelize.getDialect() !== "postgres",
+    });
+  });
+
+  test("requires authentication", async () => {
+    const response = await server.inject({ method: "GET", url: "/api/admin/health" });
+
+    expect(response.statusCode).toBe(401);
   });
 });

@@ -8,7 +8,8 @@ import config from "../config";
 // Always trust package.json here, because customized versions will often run with
 // e.g. Git commit hashes as process.env.VERSION, yet may wish to check against official
 // releases.
-const packageVersion = parse(packageJson.version);
+export const currentVersion = packageJson.version;
+const packageVersion = parse(currentVersion);
 
 // Parse prerelease type from current version (v1.2.3-alpha.1 -> "alpha")
 // eslint-disable-next-line no-nested-ternary
@@ -62,7 +63,7 @@ export default async function checkForUpdates() {
   let json: unknown;
   try {
     // For now, assume a latest release is always on the first page of results.
-    // (GitHub API paginates at 30 items by default.)
+    // (GitHub API paginates at 30 items by default, and allows up to ?per_page=100.)
     const response = await fetch(config.versionCheckUrl);
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
     json = await response.json();
@@ -100,4 +101,5 @@ export default async function checkForUpdates() {
     .sort((a, b) => -a.compare(b))[0];
 
   updateAvailable = latestAvailableVersion?.format() ?? null;
+  updateCheckError = null;
 }

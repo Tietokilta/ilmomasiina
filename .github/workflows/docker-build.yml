@@ -14,7 +14,7 @@ env:
   branding_login_placeholder_email: "admin@tietokilta.fi"
 
   # Even if you maintain a fork for customization, you may want to keep this pointing to Tietokilta's repo to get notified when we update.
-  version_check_url: "https://api.github.com/repos/Tietokilta/ilmomasiina/tags"
+  version_check_url: "https://api.github.com/repos/Tietokilta/ilmomasiina/tags?per_page=100"
 
 on:
   push:

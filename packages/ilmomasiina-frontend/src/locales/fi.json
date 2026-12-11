@@ -25,7 +25,7 @@
     "health.updateCheckError.invalidVersions": "Versiopäivitysten tarkistus epäonnistui, koska vastauksesta ei löytynyt kelvollisia versionumeroita. Tarkista <1>palvelimen asetukset</1>.",
     "health.updateCheckError.invalidPackageVersion": "Versiopäivitysten tarkistus epäonnistui, koska palvelimen versiotieto on virheellisessä muodossa. Tarkista <1>palvelimen asetukset</1>.",
     "health.updateAvailable": "Ilmomasiinasta on saatavilla uusi versio: <1>{{newVersion}}</1>. Käytät tällä hetkellä versiota {{currentVersion}}.",
-    "health.mysql": "Palvelin käyttää MySQL-tietokantaa. Ilmomasiina 3.0 ei tue MySQL:ää, joten sinun täytyy <1>migratoida</1> ennen päivitystä. Jos haluat jatkaa MySQL:n ja Ilmomasiina 2.x:n käyttöä, voit piilottaa tämän ilmoituksen <3>palvelimen asetuksista</3>.",
+    "health.mysql": "Palvelin käyttää MySQL- tai MariaDB-tietokantaa. Ilmomasiina 3.0 ei tue sitä, joten sinun täytyy <1>siirtyä PostgreSQL:ään</1> ennen päivitystä. Jos haluat jatkaa Ilmomasiina 2.x:n käyttöä, voit piilottaa tämän ilmoituksen <3>palvelimen asetuksista</3>.",
     "adminEvents.title": "Hallinta",
     "adminEvents.title.past": "Menneet tapahtumat",
     "adminEvents.loadError.default.description": "Tapahtumien lataaminen epäonnistui. $t(errors.contactAdmin)",
