@@ -19,7 +19,7 @@ interface Props {
 }
 
 const Editor = ({ copy = false }: Props) => {
-  const loaded = useStore((state) => state.editor.event != null);
+  const loaded = useStore((state) => state.editor.initialFormData != null);
   const { loadError, newEvent, getEvent, resetState } = useStore((state) => state.editor);
   const { t } = useTranslation();
 
