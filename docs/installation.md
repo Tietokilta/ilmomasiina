@@ -292,7 +292,7 @@ Docker Compose can run both your database and the Ilmomasiina app with one comma
     ```shell
     docker run -d \
       --name ilmo_postgres \
-      -p 5432:5432 \
+      -p 127.0.0.1:5432:5432 \
       -e POSTGRES_USER=ilmo_user \
       -e POSTGRES_PASSWORD=<add a password here> \
       -e POSTGRES_DB=ilmomasiina \

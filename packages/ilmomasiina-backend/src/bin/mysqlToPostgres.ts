@@ -4,7 +4,7 @@
 // Tables and rows must be copied in order, on a single transaction.
 /* eslint-disable no-await-in-loop */
 
-import { QueryTypes, Sequelize, Transaction } from "sequelize";
+import { ConnectionError, QueryTypes, Sequelize, Transaction } from "sequelize";
 import { SequelizeStorage, Umzug } from "umzug";
 
 // Also loads .env, if present.
@@ -54,6 +54,18 @@ function connectTarget() {
     dialectOptions: PG_SSL === "true" || PG_SSL === "1" ? { ssl: true } : {},
     logging: false,
   });
+}
+
+async function checkConnection(db: Sequelize, description: string) {
+  try {
+    await db.authenticate();
+  } catch (err) {
+    const { host, port } = db.config;
+    // The message is empty if localhost resolves to multiple addresses and all of them fail.
+    const { message, parent } = err as ConnectionError;
+    const reason = message || (parent as NodeJS.ErrnoException).code;
+    throw new MigrationError(`Could not connect to the ${description} database at ${host}:${port}: ${reason}`);
+  }
 }
 
 const quote = (db: Sequelize, name: string) => db.getQueryInterface().quoteIdentifier(name);
@@ -163,8 +175,8 @@ async function main() {
   }
   const source = new Sequelize({ ...sourceConfig, logging: false });
   const target = connectTarget();
-  await source.authenticate();
-  await target.authenticate();
+  await checkConnection(source, "MySQL/MariaDB");
+  await checkConnection(target, "PostgreSQL");
 
   await checkMigrations(source, "MySQL/MariaDB", "Start Ilmomasiina 2.2.0 on it once, then stop it and try again.");
   await prepareTarget(target);
