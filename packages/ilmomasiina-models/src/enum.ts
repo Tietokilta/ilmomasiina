@@ -72,6 +72,7 @@ export enum AuditEvent {
   PUBLISH_EVENT = "event.publish",
   UNPUBLISH_EVENT = "event.unpublish",
   EDIT_EVENT = "event.edit",
+  MIGRATE_EVENT = "event.migrate",
   PROMOTE_SIGNUP = "signup.queuePromote",
   CREATE_SIGNUP = "signup.create",
   DELETE_SIGNUP = "signup.delete",

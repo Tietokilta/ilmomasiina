@@ -54,7 +54,7 @@ const tabForField: Record<keyof EditorEvent, EditorTab | null> = {
   quotas: EditorTab.QUOTAS,
   questions: EditorTab.QUESTIONS,
   payments: EditorTab.BASIC_DETAILS,
-  languages: EditorTab.BASIC_DETAILS,
+  languages: null, // handled separately
   defaultLanguage: EditorTab.BASIC_DETAILS,
   moveSignupsToQueue: null,
   updatedAt: null,
@@ -66,10 +66,14 @@ type TabProps = Props & {
 
 const Tab = ({ id, activeTab, setActiveTab }: TabProps) => {
   const { t } = useTranslation();
-  const { errors } = useFormState({ subscription: { errors: true } });
-  const hasErrors =
-    errors != null &&
-    Object.entries(errors).some(([field, error]) => error && tabForField[field as keyof EditorEvent] === id);
+  // Language versions have the same field names as the event base, so any error object looks roughly like this.
+  type ErrorRoot = Record<keyof EditorEvent, unknown> & { languages?: Record<string, ErrorRoot> };
+  const errors = (useFormState({ subscription: { errors: true } }).errors ?? {}) as ErrorRoot;
+  // Thus, we can check for the presence of errors in the same way in the base event and each language version.
+  const errorRoots = [errors, ...Object.values(errors.languages ?? {})];
+  const hasErrors = errorRoots.some((fields) =>
+    Object.entries(fields).some(([field, error]) => error && tabForField[field as keyof EditorEvent] === id),
+  );
 
   const onClick = useCallback(() => setActiveTab(id), [id, setActiveTab]);
 

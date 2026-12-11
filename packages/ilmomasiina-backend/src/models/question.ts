@@ -139,7 +139,6 @@ export default function setupQuestionModel(sequelize: Sequelize) {
             if (!Array.isArray(value)) {
               throw new EventValidationError("Options must be an array or null");
             }
-            // TODO: Prevent empty and non-unique options in a future version
             if (value.some((option) => typeof option !== "string")) {
               throw new EventValidationError("Each option must be a string");
             }

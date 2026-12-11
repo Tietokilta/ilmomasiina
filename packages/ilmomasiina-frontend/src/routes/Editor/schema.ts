@@ -17,20 +17,9 @@ import { EditorEvent, EditorEventType, EditorQuestion } from "../../modules/edit
 // Default language options must be non-empty if used by the question, localized options may be empty.
 // This helper builds schemas for both.
 const questionOptionsSchema = (minLength = 0) =>
-  z
-    .array(z.string().min(minLength).max(255))
-    .max(MAX_OPTIONS_PER_QUESTION)
-    // Validate that the stringified options list is short enough, due to current server limitations.
-    .superRefine((value, ctx) => {
-      if (JSON.stringify(value).length > 255) {
-        ctx.addIssue({
-          code: "custom",
-          message: "editor.errors.optionsTooLong",
-          // Add the error on the last option to make it look nice
-          path: [value.length - 1],
-        });
-      }
-    }) satisfies ZodType<EditorQuestion["options"]>;
+  z.array(z.string().min(minLength).max(255)).max(MAX_OPTIONS_PER_QUESTION) satisfies ZodType<
+    EditorQuestion["options"]
+  >;
 
 // The date picker produces a string if the text can't be parsed. This uses refine() instead of only allowing dates,
 // because a type error would stop the checks at the end of editorSchema from running.
@@ -151,7 +140,7 @@ const editorSchema: ZodType<EditorEvent> = z
           received: "null",
         });
       }
-      if (event.wholeDayEvent && !event.endDate) {
+      if (!event.endDate) {
         ctx.addIssue({
           code: "invalid_type",
           path: ["endDate"],
@@ -195,6 +184,42 @@ const editorSchema: ZodType<EditorEvent> = z
         message: "editor.errors.registrationDateInverted",
         path: ["registrationEndDate"],
       });
+    }
+    // The same text must always refer to the same option, so that answers in any language are unambiguous.
+    for (const [i, question] of event.questions.entries()) {
+      if (!OPTION_QUESTION_TYPES.includes(question.type)) continue;
+      const allOptions = [
+        {
+          path: ["questions", i, "options"],
+          options: question.options,
+        },
+        ...Object.entries(event.languages).map(([language, { questions }]) => ({
+          path: ["languages", language, "questions", i, "options"],
+          options: questions[i].options,
+        })),
+      ];
+      for (const current of allOptions) {
+        for (const [optIndex, option] of current.options.entries()) {
+          // Empty localized options fall back to the default language.
+          if (!option) continue;
+          const conflictsWith = (others: string[]) =>
+            others.some((other, otherIndex) => other === option && otherIndex !== optIndex);
+
+          if (conflictsWith(current.options)) {
+            ctx.addIssue({
+              code: "custom",
+              message: "editor.errors.duplicateOption",
+              path: [...current.path, optIndex],
+            });
+          } else if (allOptions.some((other) => other !== current && conflictsWith(other.options))) {
+            ctx.addIssue({
+              code: "custom",
+              message: "editor.errors.duplicateOptionInLanguages",
+              path: [...current.path, optIndex],
+            });
+          }
+        }
+      }
     }
   });
 

@@ -14,6 +14,7 @@ import _0009_add_payments from "./0009-add-payments";
 import _0010_add_preferredFrontend from "./0010-add-preferredFrontend";
 import _0011_null_empty_question_options from "./0011-null-empty-question-options";
 import _0012_add_settings from "./0012-add-settings";
+import _0013_fix_ambiguous_events from "./0013-fix-ambiguous-events";
 
 const migrations: RunnableMigration<Sequelize>[] = [
   _0000_initial,
@@ -29,6 +30,7 @@ const migrations: RunnableMigration<Sequelize>[] = [
   _0010_add_preferredFrontend,
   _0011_null_empty_question_options,
   _0012_add_settings,
+  _0013_fix_ambiguous_events,
 ];
 
 export default migrations;

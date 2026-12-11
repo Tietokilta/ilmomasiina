@@ -19,7 +19,7 @@ interface Props {
 }
 
 const Editor = ({ copy = false }: Props) => {
-  const loaded = useStore((state) => state.editor.event != null);
+  const loaded = useStore((state) => state.editor.initialFormData != null);
   const { loadError, newEvent, getEvent, resetState } = useStore((state) => state.editor);
   const { t } = useTranslation();
 
@@ -51,10 +51,10 @@ const Editor = ({ copy = false }: Props) => {
     );
   }
 
-  if (!urlIsNew && !loaded) {
+  if (!loaded) {
     return (
       <>
-        <h1>{t("editor.title.edit")}</h1>
+        <h1>{urlIsNew ? t("editor.title.new") : t("editor.title.edit")}</h1>
         <Link to={paths.adminEventsList}>&#8592; {t("editor.action.goBack")}</Link>
         <div className="ilmo--loading-container">
           <Spinner animation="border" />

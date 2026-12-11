@@ -30,10 +30,10 @@ function localDayToArray(date: moment.Moment): DateArray {
  */
 const uidDomain = config.icalUidDomain || new URL(config.baseUrl).hostname;
 
-/** An event that has both a start and an end date, and can thus be exported to iCalendar. */
+/** An event that is not signup-only, and can thus be exported to iCalendar. */
 export type ICalExportableEvent = Event & { date: Date; endDate: Date };
 
-/** Checks whether an event can be exported to iCalendar, i.e. has both start and end dates. */
+/** Checks whether an event can be exported to iCalendar, i.e. is not signup-only. */
 export function isICalExportable(event: Event): event is ICalExportableEvent {
   return event.date != null && event.endDate != null;
 }
@@ -86,8 +86,6 @@ export async function eventsAsICal() {
         listed: true,
         // only events, not signup-only
         date: { [Op.ne]: null },
-        // ignore legacy events with no end date
-        endDate: { [Op.ne]: null },
       },
     ],
     order: [

@@ -33,7 +33,7 @@ type SignupProps = {
 };
 
 const SignupRow = ({ position, signup, showQuota }: SignupProps) => {
-  const { editSignup, deleteSignup, getEvent } = useStore((state) => state.editor);
+  const { editSignup, deleteSignup, refreshSignups } = useStore((state) => state.editor);
   const event = useStore((state) => state.editor.event!);
   const { t } = useTranslation();
   const actionDateFormat = useActionDateTimeFormatter();
@@ -46,7 +46,7 @@ const SignupRow = ({ position, signup, showQuota }: SignupProps) => {
     const confirmation = window.confirm(t("editor.signups.action.delete.confirm"));
     if (confirmation) {
       await deleteSignup(signup.id);
-      void getEvent(event.id);
+      void refreshSignups();
     }
   });
 

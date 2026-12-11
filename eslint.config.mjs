@@ -126,6 +126,9 @@ export default defineConfig(
       "no-lonely-if": "off",
       // With Prettier, nested ternary is basically always more readable than the if-else mess that would replace it.
       "no-nested-ternary": "off",
+      // `continue` is quite useful in for..of loops. Agents will try to circumvent no-continue by using `return`
+      // inside `forEach`, which has the exact same issues as `continue` while looking worse.
+      "no-continue": "off",
       // Void expressions are used to silence no-misused-promises.
       "no-void": "off",
       // We use non-null assertions heavily.

@@ -17,11 +17,14 @@ import useFieldErrors from "./fieldError";
 
 type QuestionFieldProps = {
   name: string;
+  /** The question in the current language. */
   question: Question;
+  /** The options in the default language. These are used as the values in the form. */
+  optionValues: Question["options"];
   validate?: boolean;
 };
 
-const QuestionField = ({ name, question, validate = true }: QuestionFieldProps) => {
+const QuestionField = ({ name, question, optionValues, validate = true }: QuestionFieldProps) => {
   const {
     input: { value, onChange },
     meta: { invalid },
@@ -95,17 +98,18 @@ const QuestionField = ({ name, question, validate = true }: QuestionFieldProps) 
       );
       break;
     case QuestionType.CHECKBOX: {
-      input = question.options?.map((option, optIndex) => (
+      if (!question.options) return null;
+      input = question.options.map((option, optIndex) => (
         <Form.Check
           // eslint-disable-next-line react/no-array-index-key
           key={optIndex}
           type="checkbox"
           id={`question-${question.id}-option-${optIndex}`}
-          value={option}
+          value={optionValues![optIndex]}
           label={`${option}${formatOptionPrice(question.prices?.[optIndex])}`}
-          required={isRequired && !currentAnswerArray.some((answer) => answer !== option)}
+          required={isRequired && !currentAnswerArray.some((answer) => answer !== optionValues![optIndex])}
           disabled={disabled}
-          checked={currentAnswerArray.includes(option)}
+          checked={currentAnswerArray.includes(optionValues![optIndex])}
           onChange={onCheckboxChange}
           isInvalid={invalid}
         />
@@ -129,7 +133,8 @@ const QuestionField = ({ name, question, validate = true }: QuestionFieldProps) 
       );
       break;
     case QuestionType.SELECT:
-      if (question.options && question.options.length > 3) {
+      if (!question.options) return null;
+      if (question.options.length > 3) {
         input = (
           <Form.Select
             required={isRequired}
@@ -143,7 +148,7 @@ const QuestionField = ({ name, question, validate = true }: QuestionFieldProps) 
             </option>
             {question.options.map((option, optIndex) => (
               // eslint-disable-next-line react/no-array-index-key
-              <option key={optIndex} value={option}>
+              <option key={optIndex} value={optionValues![optIndex]}>
                 {option}
                 {formatOptionPrice(question.prices?.[optIndex])}
               </option>
@@ -151,18 +156,18 @@ const QuestionField = ({ name, question, validate = true }: QuestionFieldProps) 
           </Form.Select>
         );
       } else {
-        input = question.options?.map((option, optIndex) => (
+        input = question.options.map((option, optIndex) => (
           <Form.Check
             // eslint-disable-next-line react/no-array-index-key
             key={optIndex}
             type="radio"
             id={`question-${question.id}-option-${optIndex}`}
             inline
-            value={option}
+            value={optionValues![optIndex]}
             label={`${option}${formatOptionPrice(question.prices?.[optIndex])}`}
             required={isRequired}
             disabled={disabled}
-            checked={currentAnswerString === option}
+            checked={currentAnswerString === optionValues![optIndex]}
             onChange={onFieldChange}
             isInvalid={invalid}
           />
@@ -196,11 +201,17 @@ type Props = {
 };
 
 const QuestionFields = ({ name, validate = true }: Props) => {
-  const { localizedEvent: event } = useEditSignupContext();
+  const { event, localizedEvent } = useEditSignupContext();
   return (
     <>
-      {event!.questions.map((question) => (
-        <QuestionField key={question.id} name={name} question={question} validate={validate} />
+      {localizedEvent!.questions.map((question, index) => (
+        <QuestionField
+          key={question.id}
+          name={name}
+          question={question}
+          optionValues={event!.questions[index].options}
+          validate={validate}
+        />
       ))}
     </>
   );
