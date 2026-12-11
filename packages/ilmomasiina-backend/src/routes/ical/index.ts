@@ -63,10 +63,14 @@ export function icsAttrsFromEvent(
   return {
     calName: icalCalendarName,
     uid: `${event.id}@${uidDomain}`,
-    start: wholeDay ? localDayToArray(startLocal) : localDayToArray(endLocal.clone().add(1, "day")),
+
+    // Whole day events omit hours/minutes so that ics uses the VALUE=DATE format.
+    // VALUE=DATE is always considered local time.
+    start: wholeDay ? localDayToArray(startLocal) : dateToArray(event.date),
     startInputType: wholeDay ? "local" : "utc",
-    end: wholeDay ? localDayToArray(endLocal) : dateToArray(event.endDate),
+    end: wholeDay ? localDayToArray(endLocal.clone().add(1, "day")) : dateToArray(event.endDate),
     endInputType: wholeDay ? "local" : "utc",
+
     title: locale?.title || event.title,
     description: stripMarkdownProcessor.processSync((locale?.description || event.description) ?? "").toString(),
     location: locale?.location || event.location || undefined,
