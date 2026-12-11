@@ -1,14 +1,19 @@
 import { FastifyInstance } from "fastify";
-import { Transaction } from "sequelize";
 
 import type { AuditEvent, SignupID } from "@tietokilta/ilmomasiina-models";
-import { AuditLog } from "../models/auditlog";
+import { DbOrTx, getDb } from "../db";
+import { auditLogTable } from "../db/schema";
 import type { Event } from "../models/event";
 import type { Signup } from "../models/signup";
 
+type LoggedEvent = Pick<Event, "id" | "title">;
+type LoggedSignup = Pick<Signup, "id" | "firstName" | "lastName"> & {
+  quota?: { event?: LoggedEvent | null } | null;
+};
+
 type AuditLogParams = {
-  event?: Pick<Event, "id" | "title">;
-  signup?: Signup;
+  event?: LoggedEvent;
+  signup?: LoggedSignup;
   /** Pass signupId directly when the full Signup model is not available. */
   signupId?: SignupID;
   extra?: object;
@@ -21,9 +26,11 @@ type AuditLogParams = {
  * @param user a function returning username (email), executed when events are logged
  */
 function eventLogger(ipAddress: string, user?: () => string | null) {
-  return async (action: AuditEvent, logs: AuditLogParams | AuditLogParams[], transaction: Transaction | undefined) => {
+  return async (action: AuditEvent, logs: AuditLogParams | AuditLogParams[], transaction: DbOrTx | undefined) => {
     const logsArray = Array.isArray(logs) ? logs : [logs];
-    await AuditLog.bulkCreate(
+    // Drizzle refuses to insert an empty list of rows.
+    if (!logsArray.length) return;
+    await (transaction ?? getDb()).insert(auditLogTable).values(
       logsArray.map(({ event, signup, signupId, extra }) => ({
         user: user ? user() : null,
         action,
@@ -34,7 +41,6 @@ function eventLogger(ipAddress: string, user?: () => string | null) {
         extra: extra ? JSON.stringify(extra) : null,
         ipAddress,
       })),
-      { transaction },
     );
   };
 }

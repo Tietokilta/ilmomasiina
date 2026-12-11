@@ -128,6 +128,7 @@ use the PostgreSQL admin user if you don't use the database for anything else, b
 3. Grant access to the database for the new user:
     ```sql
     GRANT ALL PRIVILEGES ON SCHEMA public TO ilmo_user;
+    GRANT CREATE ON DATABASE {database_name} TO ilmo_user;
     ```
 4. Exit the PostgreSQL session with `exit`.
 5. Try signing in with your new user: replace your admin username in the `psql` command with the new user (above: `ilmo_user`).
@@ -264,6 +265,8 @@ Note that if you run Ilmomasiina in Docker, you may need to add `--network host`
     ```sql
     CREATE DATABASE ilmomasiina WITH OWNER ilmo_user;
     ```
+    - If the database is owned by another user, grant `ilmo_user` the right to create schemas in it:
+      `GRANT CREATE ON DATABASE ilmomasiina TO ilmo_user;`. Database migrations need it on every start.
 6. Exit the PostgreSQL session with `exit`.
 7. Try signing in with your new user: `psql -h localhost -U ilmo_user ilmomasiina`.
 
