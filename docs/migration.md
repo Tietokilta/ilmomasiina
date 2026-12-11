@@ -7,16 +7,20 @@ This file documents:
 
 ## Migration from MySQL/MariaDB to PostgreSQL
 
-TODO. A tool of some kind will be provided.
+Ilmomasiina 3.0 only supports PostgreSQL. If you're using MySQL/MariaDB with Ilmomasiina 2.x, follow the [guide in the 2.x branch](https://github.com/Tietokilta/ilmomasiina/blob/2.x/docs/migration.md) to migrate your data over to a PostgreSQL database before proceeding with the upgrade to Ilmomasiina 3.x.
+
+**If you run Ilmomasiina in Azure, you most likely already have a PostgreSQL database and can skip this process.**
 
 ## Migration from Athene's Ilmomasiina
 
 If you're still using Athene's Ilmomasiina version, you'll need to run some manual migrations steps before
 Ilmomasiina's built-in migrations can take over.
 
-The below SQL script is written for MySQL/MariaDB. If you use PostgreSQL, ask your favorite AI to convert it over.
+**The below SQL script is written for MySQL/MariaDB.** That means what you need to do depends on your current database:
 
-After running the script, start the latest version of Ilmomasiina v2.x to run the built-in migrations.
+- **If you already use PostgreSQL**, ask your favorite AI to convert the script for PostgreSQL. After running the script, you can directly start the latest version of Ilmomasiina 3.x.
+
+- **If you use MySQL/MariaDB**, run the script, then follow the [aforementioned guide](https://github.com/Tietokilta/ilmomasiina/blob/2.x/docs/migration.md) to migrate your data. This migration requires Ilmomasiina 2.x, because Ilmomasiina 3.x does not support MySQL/MariaDB.
 
 **Please make full backups of your data before proceeding with this migration.**
 
