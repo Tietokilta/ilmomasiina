@@ -10,7 +10,7 @@
 
 services:
   database:
-    image: postgres:latest
+    image: postgres:18
     restart: always
     environment:
       - POSTGRES_PASSWORD=$DB_PASSWORD

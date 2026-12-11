@@ -68,8 +68,8 @@ Especially for development, running PostgreSQL with Docker may be the easiest op
       -e POSTGRES_USER=ilmo_user \
       -e POSTGRES_PASSWORD=<add a password here> \
       -e POSTGRES_DB=ilmomasiina \
-      -v ./data:/var/lib/postgresql/data \
-      postgres
+      -v ./data:/var/lib/postgresql \
+      postgres:18
     ```
 3. If you have the PostgreSQL client installed, try signing in: `psql -h localhost -U ilmo_user ilmomasiina`
 
@@ -132,7 +132,7 @@ B-tier App Service Plans have been tried and at least B1 doesn't seem to handle 
     - *Basics* step: ([screenshot](./screenshots/db-basics.png))
         - *Server name:* Choose freely.
         - *Region:* Choose freely, but probably Europe.
-        - *PostgreSQL version:* 15
+        - *PostgreSQL version:* 18
         - *Workload type:* Development
         - *Compute + storage:* Choosing Development should pick you a B-tier SKU. We're not entirely sure if these have enough performance in practice.
         - *Authentication method:* PostgreSQL authentication only
