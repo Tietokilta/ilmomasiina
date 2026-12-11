@@ -31,8 +31,22 @@ const MIGRATIONS_FOLDER = path.resolve(__dirname, "../../drizzle");
 const MIGRATIONS_SCHEMA = "drizzle";
 const MIGRATIONS_TABLE = "__drizzle_migrations";
 
-/** The last migration of the Sequelize-based versions. Its schema equals our initial migration. */
-const LAST_SEQUELIZE_MIGRATION = "0012-add-settings";
+/** The migrations of the Sequelize-based versions. The schema after the last one equals our initial migration. */
+const SEQUELIZE_MIGRATIONS = [
+  "0000-initial",
+  "0001-add-audit-logs",
+  "0002-add-event-endDate",
+  "0003-add-signup-language",
+  "0004-answers-to-json",
+  "0005-add-indexes",
+  "0006-json-datatype",
+  "0007-add-languages",
+  "0008-add-price-fields",
+  "0009-add-payments",
+  "0010-add-preferredFrontend",
+  "0011-null-empty-question-options",
+  "0012-add-settings",
+];
 
 let pool: Pool | null = null;
 let db: Db | null = null;
@@ -63,14 +77,21 @@ async function adoptSequelizeDatabase(database: Db) {
   if (!(await tableExists('"SequelizeMeta"'))) return;
   if (await tableExists(`${MIGRATIONS_SCHEMA}.${MIGRATIONS_TABLE}`)) return;
 
-  const applied = await database.execute(
-    sql`SELECT 1 FROM "SequelizeMeta" WHERE name = ${LAST_SEQUELIZE_MIGRATION}`,
-    "objects",
-  );
-  if (!applied.length) {
+  // The database must be exactly on the last Sequelize migration.
+  const rows = await database.execute<{ name: string }>(sql`SELECT name FROM "SequelizeMeta"`, "objects");
+  const executed = rows.map((row) => row.name);
+  const missing = SEQUELIZE_MIGRATIONS.filter((name) => !executed.includes(name));
+  const unexpected = executed.filter((name) => !SEQUELIZE_MIGRATIONS.includes(name));
+  if (missing.length || unexpected.length) {
     throw new Error(
-      "This database was created by an older version of Ilmomasiina. " +
-        "Start the last Sequelize-based version once to run its migrations, then upgrade to this version.",
+      [
+        `The database is not exactly on migration ${SEQUELIZE_MIGRATIONS.at(-1)}.`,
+        missing.length && `Missing migrations: ${missing.join(", ")}`,
+        unexpected.length && `Unexpected migrations: ${unexpected.join(", ")}`,
+        "Start the last Sequelize-based version of Ilmomasiina on it once, then stop it and try again.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
     );
   }
 
