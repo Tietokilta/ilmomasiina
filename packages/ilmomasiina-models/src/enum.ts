@@ -56,3 +56,16 @@ export enum SignupFieldError {
   NOT_A_NUMBER = "notANumber",
   NOT_AN_OPTION = "notAnOption",
 }
+
+export enum UpdateCheckError {
+  REQUEST_ERROR = "requestError",
+  INVALID_RESPONSE = "invalidResponse",
+  INVALID_VERSIONS = "invalidVersions",
+  INVALID_PACKAGE_VERSION = "invalidPackageVersion",
+}
+
+export enum PrereleaseType {
+  ALPHA = "alpha",
+  BETA = "beta",
+  RC = "rc",
+}

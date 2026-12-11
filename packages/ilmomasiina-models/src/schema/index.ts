@@ -4,6 +4,7 @@ export * from "./errors";
 export * from "./event";
 export * from "./eventList";
 export * from "./headers";
+export * from "./health";
 export * from "./login";
 export * from "./question";
 export * from "./quota";

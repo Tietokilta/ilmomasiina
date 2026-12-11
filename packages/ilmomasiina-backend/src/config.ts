@@ -156,6 +156,13 @@ const config = {
   hideEventAfterDays: envInteger("HIDE_EVENT_AFTER_DAYS", 180),
   /** How long items stay in the database after deletion, in order to allow restoring accidentally deleted items. */
   deletionGracePeriod: envInteger("DELETION_GRACE_PERIOD_DAYS", 14),
+
+  /** The URL used to check for new versions of Ilmomasiina. Empty to disable version checks. */
+  versionCheckUrl: envString("VERSION_CHECK_URL", null),
+  /** If set, disables the nag about prerelease builds. */
+  ignorePrereleaseBuild: envBoolean("IGNORE_UNSUPPORTED_PRERELEASE_BUILD", false),
+  /** If set, disables the nag about deprecated MySQL usage. */
+  ignoreMysqlDeprecation: envBoolean("IGNORE_DEPRECATED_MYSQL", false),
 } as const;
 
 if (!process.env.PORT && config.nodeEnv === "production") {
@@ -200,6 +207,18 @@ if (!config.eventDetailsUrl.includes("{slug}")) {
 
 if (!config.editSignupUrl.includes("{id}") || !config.editSignupUrl.includes("{editToken}")) {
   throw new Error("EDIT_SIGNUP_URL must contain {id} and {editToken} if set.");
+}
+
+if (config.versionCheckUrl) {
+  try {
+    // Node only supports URL.canParse since 18.17.0
+    // eslint-disable-next-line no-new
+    new URL(config.versionCheckUrl);
+  } catch (err) {
+    throw new Error(
+      "VERSION_CHECK_URL is invalid - make sure it is a full URL to a resource compatible with the GitHub repo tags API.",
+    );
+  }
 }
 
 i18n.init({

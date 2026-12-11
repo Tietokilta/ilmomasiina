@@ -5,6 +5,7 @@ import fastifyStatic from "@fastify/static";
 import Ajv from "ajv";
 import ajvFormats from "ajv-formats";
 import fastify, { FastifyInstance } from "fastify";
+import moment from "moment";
 import cron from "node-cron";
 import path from "path";
 import zlib from "zlib";
@@ -12,6 +13,7 @@ import zlib from "zlib";
 import AdminAuthSession from "./authentication/adminAuthSession";
 import config from "./config";
 import anonymizeOldSignups from "./cron/anonymizeOldSignups";
+import checkForUpdates from "./cron/checkForUpdates";
 import deleteOldAuditLogs from "./cron/deleteOldAuditLogs";
 import deleteUnconfirmedSignups from "./cron/deleteUnconfirmedSignups";
 import removeDeletedData from "./cron/removeDeletedData";
@@ -138,6 +140,17 @@ export default async function initApp(): Promise<FastifyInstance> {
 
     // Daily at 8am, delete old audit logs
     cron.schedule("0 8 * * *", deleteOldAuditLogs);
+
+    // Every 3 hours, in production, check for updates
+    if (config.nodeEnv === "production") {
+      const task = cron.schedule("0 */3 * * *", checkForUpdates, {
+        // Add a random delay to avoid thundering herd problem
+        maxRandomDelay: moment.duration(1, "hour").asMilliseconds(),
+      });
+
+      // Run once at startup
+      task.execute();
+    }
   }
 
   return server;

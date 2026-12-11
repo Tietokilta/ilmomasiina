@@ -13,6 +13,9 @@ env:
   branding_footer_home_link: "https://tietokilta.fi"
   branding_login_placeholder_email: "admin@tietokilta.fi"
 
+  # Even if you maintain a fork for customization, you may want to keep this pointing to Tietokilta's repo to get notified when we update.
+  version_check_url: "https://api.github.com/repos/Tietokilta/ilmomasiina/tags?per_page=100"
+
 on:
   push:
     tags: ["v*"]
@@ -104,6 +107,7 @@ jobs:
             BRANDING_FOOTER_HOME_TEXT=${{ env.branding_footer_home_text }}
             BRANDING_FOOTER_HOME_LINK=${{ env.branding_footer_home_link }}
             BRANDING_LOGIN_PLACEHOLDER_EMAIL=${{ env.branding_login_placeholder_email }}
+            VERSION_CHECK_URL=${{env.version_check_url}}
             VERSION=${{steps.get-version.outputs.version}}
     outputs:
       tag: ${{ steps.meta.outputs.version }}

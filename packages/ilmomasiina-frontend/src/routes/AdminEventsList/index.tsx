@@ -12,6 +12,7 @@ import useStore from "../../modules/store";
 import paths from "../../paths";
 import { isEventInPast } from "../../utils/eventState";
 import AdminEventListItem from "./AdminEventListItem";
+import ServerHealthAlerts from "./ServerHealthAlerts";
 
 const AdminEventsList = () => {
   const { events, loadError, getAdminEvents, resetState } = useStore((state) => state.adminEvents);
@@ -106,4 +107,11 @@ const AdminEventsList = () => {
   );
 };
 
-export default requireAuth(AdminEventsList);
+const AdminEventsListPage = () => (
+  <>
+    <ServerHealthAlerts />
+    <AdminEventsList />
+  </>
+);
+
+export default requireAuth(AdminEventsListPage);
