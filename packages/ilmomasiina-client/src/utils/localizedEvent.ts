@@ -12,8 +12,7 @@ type EventForEditSignup = SignupForEditResponse["event"];
  * If the language version is not found (including invalid languages), falls back to the default language.
  */
 export function getLocalizedEventListItem(event: UserEventListItem, language: string): UserEventListItem {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- support servers without languages
-  const locale = event.languages?.[language] ?? event;
+  const locale = event.languages[language] ?? event;
   return {
     ...event,
     title: locale.title || event.title,
@@ -34,8 +33,7 @@ export function getLocalizedEventListItem(event: UserEventListItem, language: st
  * If the language version is not found (including invalid languages), falls back to the default language.
  */
 export function getLocalizedEvent<E extends UserEventResponse | EventForEditSignup>(event: E, language: string): E {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- support servers without languages
-  const locale = event.languages?.[language] ?? event;
+  const locale = event.languages[language] ?? event;
   return {
     ...event,
     title: locale.title || event.title,
@@ -50,13 +48,10 @@ export function getLocalizedEvent<E extends UserEventResponse | EventForEditSign
       options:
         question.options?.map((option, optIndex) => locale.questions[index]?.options?.[optIndex] || option) ?? null,
     })),
-    quotas:
-      // Servers prior to 2.0.0-alpha42 do not return quotas in EventForEditSignup.
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      event.quotas?.map((quota, index) => ({
-        ...quota,
-        title: locale.quotas[index]?.title || quota.title,
-      })) ?? [],
+    quotas: event.quotas.map((quota, index) => ({
+      ...quota,
+      title: locale.quotas[index]?.title || quota.title,
+    })),
     // TypeScript isn't able to typecheck generics like E, so sanity-check at least slightly better.
   } satisfies UserEventResponse | EventForEditSignup as E;
 }
@@ -66,8 +61,7 @@ export function getLocalizedEvent<E extends UserEventResponse | EventForEditSign
  * If the language version is not found (including invalid languages), falls back to the default language.
  */
 export function getLocalizedSignup({ event, signup }: SignupForEditResponse, language: string): SignupForEdit {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- support servers without languages
-  const locale = event.languages?.[language];
+  const locale = event.languages[language];
   // Short circuit: don't attempt anything if we don't have the locale.
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- indexing may fail
   if (!locale) return signup;
