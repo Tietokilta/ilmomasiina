@@ -23,6 +23,8 @@ You can also implement a fully custom API client by only importing the API model
 > **If you only wish to change colors, images and texts, do not fork our repo!** Starting with Ilmomasiina 3.0,
 > these are all customizable on the Settings page of the admin UI. See the changelog for migration
 > instructions.
+>
+> We expect to release a stable version of Ilmomasiina 3.x in January 2027.
 
 Ilmomasiina is open source, and you can of course customize anything you want by forking the repository
 and building your own version.
