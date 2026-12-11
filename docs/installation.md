@@ -10,8 +10,8 @@ both for [production](#production) and [development](#development).
 > breaking changes are expected. If you maintain a fork of Ilmomasiina, we **strongly recommend** tracking `2.x` until
 > 3.0 is more stable.
 >
-> We expect to release a version of Ilmomasiina 2.x in 2026 that will allow making most customizations from the UI,
-> removing the need for most users to fork Ilmomasiina.
+> We expect to release a stable version of Ilmomasiina 3.x in January 2027 that will allow making most
+> customizations from the UI, removing the need for most users to fork Ilmomasiina.
 
 If you want to change any of the following, you'll need to modify the code slightly and
 build your own Docker image (if using Docker):
@@ -52,7 +52,7 @@ it's automatically disabled on forks to avoid unnecessary errors.
 With the current workflow setup, the following trigger an image build:
 - `prod` branch pushes tags `prod` and `latest`
 - `staging` branch pushes tag `staging`
-- tags starting with `v` push semver tags (`major.minor` and full version)
+- tags starting with `v` push semver tags (`major`, `major.minor` and full version)
 
 #### Local Docker build
 
@@ -74,98 +74,26 @@ You can then use `docker push` to a host of your choice, or run the container lo
 
 ## Production
 
-There are a few ways to run Ilmomasiina in production:
+There are a few ways to run Ilmomasiina in production.
 
-- [Docker as Azure Web App](#azure) (used by Tietokilta)
-- [Docker without Azure](#docker-manual) (same setup, should work)
-- [Docker Compose](#docker-compose) (currently untested)
-- [Without Docker](#running-without-docker) (not recommended)
+An [Azure Web App](#deployment-in-azure) is the method used by Tietokilta, and is recommended for most users. It is easy to set up and maintain, and Azure gives free credits to non-profits.
 
-Other prerequisites:
+You can also run Ilmomasiina [on your own server](#deployment-on-your-own-server). We officially support running Ilmomasiina in Docker, though you can also run it without Docker.
 
-- You'll need to bring your own [email service](#email-sending).
-- When running outside Azure and without Docker Compose, you'll need a separate [database](#database-setup).
-- When running outside Azure, you may also need to setup [reverse proxying](#reverse-proxy).
+### Prerequisites
+
+- Whichever way you go, you'll need to bring your own [email service](#email-sending).
+- You'll need a PostgreSQL database. Instructions are in the Azure and non-Azure sections below.
+- When running outside Azure, you may also need to setup [reverse proxying](#reverse-proxy) on a web server.
 
 ### Generating secrets
 
-You'll need to generate at least two secrets for Ilmomasiina, `NEW_EDIT_TOKEN_SECRET` and `FEATHERS_AUTH_SECRET`.
+You'll need to generate at least two custom secrets for Ilmomasiina, `NEW_EDIT_TOKEN_SECRET` and `FEATHERS_AUTH_SECRET`.
 
 These need to be **different** secure random strings with enough entropy. You can use a password generator and
 generate passwords with at least 32 characters, or e.g. run `openssl rand -hex 32` to generate them.
 
-### Database setup
-
-> [!NOTE]
-> Ilmomasiina 3.0 will not support MySQL/MariaDB. Consider using PostgreSQL for new installations.
-
-You'll need a MySQL/MariaDB or PostgreSQL database, and a user with full privileges to the DB.
-Instructions are provided here for [PostgreSQL in Docker](#postgresql-with-docker),
-and both [MariaDB](#ubuntudebian-mariadb-installation) and [PostgreSQL](#ubuntudebian-postgresql-installation)
-on Linux without Docker.
-
-The app will automatically create the database schema upon startup.
-
-#### PostgreSQL with Docker
-
-Especially for development, running PostgreSQL with Docker may be the easiest option.
-
-1. Create the data directory: `mkdir data`
-2. Start a container for PostgreSQL. You can change the values for user/password/DB name; you'll need to put
-   those in `.env` later.
-    ```shell
-    docker run -d \
-      --name ilmo_postgres \
-      -p 5432:5432 \
-      -e POSTGRES_USER=ilmo_user \
-      -e POSTGRES_PASSWORD=<add a password here> \
-      -e POSTGRES_DB=ilmomasiina \
-      -v ./data:/var/lib/postgresql \
-      postgres:18
-    ```
-3. If you have the PostgreSQL client installed, try signing in: `psql -h localhost -U ilmo_user ilmomasiina`
-
-#### Ubuntu/Debian MariaDB installation
-
-> [!NOTE]
-> Ilmomasiina 3.0 will not support MySQL/MariaDB. Consider using PostgreSQL for new installations.
-
-If you intend to run your own database, you can follow these instructions to install one on a Ubuntu or Debian system.
-
-1. Install MariaDB with `sudo apt install default-mysql-server`
-2. MariaDB should start automatically. Run `sudo systemctl start mariadb` if necessary.
-3. Open a MariaDB session with `sudo -u root mysql`.
-4. Create the `ilmomasiina` database:
-    ```sql
-    CREATE DATABASE ilmomasiina;
-    ```
-5. Create a new user for Ilmomasiina:
-    ```sql
-    CREATE USER 'ilmo_user'@'localhost' IDENTIFIED BY '<add a password here>';
-    ```
-6. Grant permissions on the new database:
-   ```sql
-   GRANT ALL PRIVILEGES ON ilmomasiina.* TO 'ilmo_user'@'localhost';
-   ```
-7. Exit the MariaDB session with `exit`.
-8. Try signing in with your new user: `mysql -u ilmo_user -p`
-   (don't put your password in the command).
-
-#### Ubuntu/Debian PostgreSQL installation
-
-1. Install PostgreSQL with `sudo apt install postgresql`
-2. PostgreSQL should start automatically. Run `sudo systemctl start postgresql` if necessary.
-3. Open a PostgreSQL session with `sudo -u postgres psql`.
-4. Create a new user for Ilmomasiina:
-    ```sql
-    CREATE USER ilmo_user WITH PASSWORD '<add a password here>';
-    ```
-5. Create the `ilmomasiina` database:
-    ```sql
-    CREATE DATABASE ilmomasiina WITH OWNER ilmo_user;
-    ```
-6. Exit the PostgreSQL session with `exit`.
-7. Try signing in with your new user: `psql -h localhost -U ilmo_user ilmomasiina`.
+In addition, you'll need a password for your database user, which can be generated in the same way.
 
 ### Email sending
 
@@ -198,73 +126,123 @@ You can configure SMTP servers via env variables.
 
 **Note:** Using your own mail server gets you labelled as spam easily and should be avoided in production. User-facing email providers like Google might also not want you sending automatic email via them.
 
-### Azure
+## Deployment in Azure
 
 Tietokilta uses Azure to run Ilmomasiina. Azure gives credits for free to non-profits which should be enough for this.
 
 Azure recently reduced free credits to $2000, which is barely enough to run a production-grade App Service (P1v2/P0v3).
 B-tier App Service Plans have been tried and at least B1 doesn't seem to handle load well.
 
-1. **Optional:** Build and push a [customized Docker image](#customization), if necessary.
-2. Create an *Azure Database for PostgreSQL Flexible Server* (resource category *Databases*).
-    - *Basics* step: ([screenshot](./screenshots/db-basics.png))
-        - *Server name:* Choose freely.
-        - *Region:* Choose freely, but probably Europe.
-        - *PostgreSQL version:* 18
-        - *Workload type:* Development
-        - *Compute + storage:* Choosing Development should pick you a B-tier SKU. We're not entirely sure if these have enough performance in practice.
-        - *Authentication method:* PostgreSQL authentication only
-        - *Admin username:* Choose freely.
-        - *Admin password:* Choose freely & save for later.
-    - *Networking* step:
-        - *Connectivity method:* Public
-        - Check *Allow public access from any Azure service within Azure to this server*
-    - *Security* and *Tags* can be skipped
-2. From the *Databases* page, create a database on that server.
+### Azure Database for PostgreSQL
+
+If you're deploying to Azure, a managed PostgreSQL server there is the easiest option.
+
+1. Log in to the [Azure portal](https://portal.azure.com/).
+2. Go to *Create a Resource*, category *Databases*, and choose an *Azure Database for PostgreSQL Flexible Server*.
+3. *Basics* step: ([screenshot](./screenshots/db-basics.png))
+    - *Subscription:* Choose your subscription, often the *Microsoft Azure Sponsorship*.
+    - *Resource group:* Choose freely or create a new one.
+    - *Server name:* Choose freely.
+    - *Region:* Choose freely, but probably Europe.
+    - *PostgreSQL version:* 18
+    - *Workload type:* Development
+    - *Compute + storage:* Choose *Configure server*, and pick the following:
+        - *Cluster options:* Server
+        - *Compute tier:* Burstable
+        - *Compute size:* Standard_B1ms
+        - Tietokilta has been running a B1ms without major issues. It's a *tiny* server, but seems to be doing okay and leaves you more credits for the app itself. You can upgrade to B2s if your budget allows but probably won't need to.
+        - Save and close. Make sure the *Estimated total* got updated to something reasonable and shows your Standard_B1ms. The dialog can be glitchy.
+    - *Zonal resiliency*: Disabled
+    - *Authentication method:* PostgreSQL authentication only
+    - *Administrator login:* Choose freely.
+    - *Password:* Choose freely, and save this securely somewhere.
+    - Leave the rest as default.
+4. *Networking* step:
+    - *Connectivity method:* Public access
+    - Check *Allow public access to this resource through the internet using a public IP address*
+    - Check *Allow public access from any Azure service within Azure to this server*
+5. *Security* and *Tags* can be skipped. Click *Review + create* and then *Create* to create the server.
+6. Wait for your server to be created. If it didn't open automatically, find it by searching for the *Server name*.
+7. In the sidebar, under *Settings*, open the *Databases* page.
+8. Create a database on that server.
     - The name can be chosen freely.
-3. **Recommended:** Create a user on the server and grant access to the database.
-    - You can technically also use the PostgreSQL admin user if you don't use the database for anything else.
-    - This requires connecting to the database manually:
-        1. From the *Networking* page, under *Firewall rules*, add a rule for *current client IP address* and save. Wait a bit for the changes to apply.
-        2. From the *Connect* tab, copy the `psql` command to your shell:
-           ```shell
-           psql -h {postgres-server-name}.postgres.database.azure.com -p 5432 -U {admin_user_name} {db_name}
-           ```
-           - This all-in-one command is under *Connect from browser or locally*. You can also use the variant with environment variables.
-           - The portal was a bit buggy for me and I needed to add the database name manually.
-        3. Create a new user for Ilmomasiina:
-            ```sql
-            CREATE USER ilmo_user WITH PASSWORD '<add a password here>';
-            ```
-        4. Grant access to the database for the new user:
-            ```sql
-            GRANT ALL PRIVILEGES ON SCHEMA public TO ilmo_user;
-            ```
-        5. Exit the PostgreSQL session with `exit`.
-        6. Try signing in with your new user: replace your admin username in the `psql`
-           command with the new user (above: `ilmo_user`).
-5. Create an *Azure Web App* (resource category *Web*).
-    - *Basics* step: ([screenshot](./screenshots/web-app-basics.png))
-        - *Web App name:* Choose freely, will appear in your URLs as `https://{your-app-name}.azurewebsites.net/`.
-        - *Publish:* Docker Container
-        - *Operating System:* Linux
-        - *Region:* Choose freely, but probably same as your database.
-        - *Linux Plan:* Reuse an existing one or create a new one.
-        - *Pricing plan:* B2 has been tested and isn't very performant. You may want to go for P1v2/P0v3 if your budget allows.
-    - *Database* step can be skipped
-    - *Docker* step: ([screenshot](./screenshots/web-app-docker.png))
-        - *Options:* Single Container
-        - *Image Source:* Private Registry
-        - *Server URL:* `https://ghcr.io`
-        - *Image and tag:*
-          - Non-customized Tietokilta image, latest stable version: `tietokilta/ilmomasiina:latest`
-          - Non-customized Tietokilta image, pinned version: `tietokilta/ilmomasiina:2.0.0` (example)
-          - Customized image, built in CI or uploaded by you: `yourorg/ilmomasiina:latest` (example)
-        - If you use Docker Hub or Azure Container Registry, change these accordingly
-    - *Networking* step:
-        - *Enable public access:* On
-    - *Monitoring* and *Tags* can be skipped
-6. Read [.env.example](../.env.example). Set relevant variables as *Application settings* on the *Configuration* page. You'll need at least:
+
+**Strongly recommended:** Also create a user on the server and grant access to the database. You can technically also
+use the PostgreSQL admin user if you don't use the database for anything else, but that is not recommended.
+
+1. Connect to the server from your computer, as shown [below](#connecting-to-your-azure-database-from-your-computer).
+2. Create a new user for Ilmomasiina:
+    ```sql
+    CREATE USER ilmo_user WITH PASSWORD '<add a password here>';
+    ```
+3. Grant access to the database for the new user:
+    ```sql
+    GRANT ALL PRIVILEGES ON SCHEMA public TO ilmo_user;
+    ```
+4. Exit the PostgreSQL session with `exit`.
+5. Try signing in with your new user: replace your admin username in the `psql` command with the new user (above: `ilmo_user`).
+    ```shell
+    psql -h {postgres-server-name}.postgres.database.azure.com -p 5432 -U ilmo_user {database_name}
+    ```
+If you created a new user, your `DB_USER` and `DB_PASSWORD` will be the username and password set with `CREATE USER`.
+
+If you didn't, your `DB_USER` and `DB_PASSWORD` will be the admin username and password you set in the Azure portal.
+
+#### Connecting to your Azure Database from your computer
+
+You'll need the PostgreSQL client installed on your computer.
+- On Ubuntu or Debian, you can install the required dependencies with `sudo apt install postgresql-client`.
+- On Windows, we recommend using WSL2 to set up Ubuntu or Debian, then install as above.
+- On macOS, you can install the dependencies with Homebrew: `brew install postgresql`.
+
+Then, to connect:
+1. In the sidebar, under *Settings*, open the *Networking* page.
+2. Under *Firewall rules*, click *Add current client IP address* and save. Wait a bit for the changes to apply.
+3. In the sidebar, under *Settings*, open the *Connect* page.
+4. Choose your database name in the *Database* dropdown.
+5. Under the *Connect from browser or locally* section, copy the `psql` command and run it. It should look something like this:
+    ```shell
+    psql -h {postgres-server-name}.postgres.database.azure.com -p 5432 -U {admin_user_name} {database_name}
+    ```
+6. Enter the admin password you set in the Azure portal.
+7. You should get a prompt that ends in `=>`.
+
+### Azure Web App
+
+This part is the actual Ilmomasiina app.
+
+1. **Optional:** Build and push a [customized Docker image](#customization), if necessary.
+2. Create a [PostgreSQL Server in Azure](#azure-database-for-postgresql) and note the connection details.
+3. Log in to the [Azure portal](https://portal.azure.com/).
+4. Go to *Create a Resource*, category *Web*, and choose a *Web App*.
+5. *Basics* step: ([screenshot](./screenshots/web-app-basics.png))
+    - *Subscription:* Choose your subscription, often the *Microsoft Azure Sponsorship*.
+    - *Resource group:* Choose freely, use the same as your database, or create a new one.
+    - *Name:* Choose freely, will appear in your URLs as `https://{your-app-name}.azurewebsites.net/`.
+    - *Publish:* Container
+    - *Operating System:* Linux
+    - *Region:* Choose freely, but probably same as your database.
+    - *Linux Plan:* Reuse an existing one or create a new one.
+    - *Pricing plan:* B2 has been tested and isn't very performant. You may want to go for P1v2/P0v3 if your budget allows.
+    - *Zone redundancy:* Disabled
+6. *Database* step can be skipped, since you already created a database.
+7. *Container* step: ([screenshot](./screenshots/web-app-docker.png))
+    - *Options:* Single Container
+    - *Image Source:* Other container registries
+    - *Name:* main *(must leave as default)*
+    - *Registry server URL:* `https://ghcr.io`
+    - *Image and tag:*  `tietokilta/ilmomasiina:2`
+        - This runs the latest stable 2.x version. Major versions typically require manual changes to configuration, so this is recommended.
+        - If you want to pin a specific version, replace `2` with the version, e.g. `2.0.0`.
+        - You can also use `latest` to run the latest stable version, but this may break your installation when a new major version is released.
+        - If you uploaded a customized image, replace `tietokilta/ilmomasiina:2` with your image name, e.g. `yourorg/ilmomasiina:latest`.
+        - If you use Docker Hub or Azure Container Registry for a customized image, or require credentials for a private image, change other values accordingly.
+8. *Networking* step:
+    - *Enable public access:* On
+9. *Monitor and secure* and *Tags* can be skipped. Click *Review + create* and then *Create* to create the web app.
+10. Wait for your server to be created. If it didn't open automatically, find it by searching for the Web App *Name*.
+11. In the sidebar, under *Settings*, open the *Environment variables* page.
+12. Read [.env.example](../.env.example). Set relevant variables as *App settings*. You'll need at least:
     - `PORT` and `WEBSITES_PORT` must match (you can set both to 3000)
     - `DB_DIALECT` = `postgres`
     - `DB_HOST` = Domain name of your PostgreSQL server (from *Connect* page)
@@ -278,13 +256,104 @@ B-tier App Service Plans have been tried and at least B1 doesn't seem to handle 
     - `MAILGUN_*` **or** `SMTP_*` for email credentials (see [_Email sending_](#email-sending))
     - `BASE_URL` = `https://{your-app-name}.azurewebsites.net/`
     - `BRANDING_MAIL_FOOTER_TEXT` and `BRANDING_MAIL_FOOTER_LINK` (may be empty)
-7. Access the app at `https://{your-app-name}.azurewebsites.net/`.
-    - If something is broken, check the *Log stream* page or read logs via `https://{your-app-name}.scm.azurewebsites.net/`.
+13. On the *Overview* page, click *Restart* to restart the app and apply the new settings.
+14. Access the app at `https://{your-app-name}.azurewebsites.net/`.
+15. If something is broken, check the *Log stream* page under *Monitoring*, or read logs via `https://{your-app-name}.scm.azurewebsites.net/`.
 
-### Docker Compose
+## Deployment on your own server
+
+You can also run Ilmomasiina on your own server outside Azure if you want.
+
+- You'll need to set up a PostgreSQL database, and a user with full privileges to the DB. Ilmomasiina will create its schema automatically on startup.
+
+  You can either use [Docker](#postgresql-with-docker) to run PostgreSQL, or install it [directly on your server](#ubuntudebian-postgresql-installation). If you already have a PostgreSQL server, you can use that as well.
+
+- Then, you'll need to deploy the Ilmomasiina app.
+
+  [Docker](#docker-manual) is the recommended and supported way
+for this. [Docker Compose](#docker-compose) most likely also works, but we do not actively test it.
+
+  You can also run Ilmomasiina [without Docker](#running-without-docker), but we cannot support this configuration
+as it depends a lot on your own machine being set up correctly.
+
+- Depending on your setup, you may also need to set up [reverse proxying](#reverse-proxy) on a web server.
+
+### Database setup
+
+#### PostgreSQL with Docker
+
+Especially for development, running PostgreSQL with Docker may be the easiest option.
+
+Docker Compose can run both your database and the Ilmomasiina app with one command, but **we don't currently test that configuration**. If you want to go this route, head directly to the [Docker Compose](#docker-compose) section below.
+
+1. Create the data directory: `mkdir data`
+2. Start a container for PostgreSQL. You can change the values for user/password/DB name; you'll need to put
+   those in `.env` later.
+    ```shell
+    docker run -d \
+      --name ilmo_postgres \
+      -p 5432:5432 \
+      -e POSTGRES_USER=ilmo_user \
+      -e POSTGRES_PASSWORD=<add a password here> \
+      -e POSTGRES_DB=ilmomasiina \
+      -v ./data:/var/lib/postgresql \
+      postgres:18
+    ```
+3. If you have the PostgreSQL client installed, try signing in: `psql -h localhost -U ilmo_user ilmomasiina`
+
+#### Ubuntu/Debian PostgreSQL installation
+
+You can also use a PostgreSQL installation on your own Ubuntu/Debian server, especially if you have one already.
+Note that if you run Ilmomasiina in Docker, you may need to add `--network host` to the `docker run` command.
+
+1. Install PostgreSQL with `sudo apt install postgresql`
+2. PostgreSQL should start automatically. Run `sudo systemctl start postgresql` if necessary.
+3. Open a PostgreSQL session with `sudo -u postgres psql`.
+4. Create a new user for Ilmomasiina:
+    ```sql
+    CREATE USER ilmo_user WITH PASSWORD '<add a password here>';
+    ```
+5. Create the `ilmomasiina` database:
+    ```sql
+    CREATE DATABASE ilmomasiina WITH OWNER ilmo_user;
+    ```
+6. Exit the PostgreSQL session with `exit`.
+7. Try signing in with your new user: `psql -h localhost -U ilmo_user ilmomasiina`.
+
+#### Ubuntu/Debian MariaDB installation
+
+> [!NOTE]
+> Ilmomasiina 3.0 will not support MySQL/MariaDB. Use PostgreSQL for new installations.
+
+You can also use a MySQL/MariaDB installation on your own Ubuntu/Debian server, especially if you have one already.
+
+1. Install MariaDB with `sudo apt install default-mysql-server`
+2. MariaDB should start automatically. Run `sudo systemctl start mariadb` if necessary.
+3. Open a MariaDB session with `sudo -u root mysql`.
+4. Create the `ilmomasiina` database:
+    ```sql
+    CREATE DATABASE ilmomasiina;
+    ```
+5. Create a new user for Ilmomasiina:
+    ```sql
+    CREATE USER 'ilmo_user'@'localhost' IDENTIFIED BY '<add a password here>';
+    ```
+6. Grant permissions on the new database:
+    ```sql
+    GRANT ALL PRIVILEGES ON ilmomasiina.* TO 'ilmo_user'@'localhost';
+    ```
+7. Exit the MariaDB session with `exit`.
+8. Try signing in with your new user: `mysql -u ilmo_user -p`
+   (don't put your password in the command).
+
+### App deployment
+
+#### Docker Compose
+
+> [!NOTE]
+> Currently, we don't actively test this configuration, and the plain Docker method is recommended.
 
 You can use Docker Compose to run both a database and production container locally.
-**Currently, we don't actively test this configuration.**
 
 1. Create a `.env` file at the root of this repository. You can copy [.env.example](../.env.example) to begin and read the instructions within.
 2. **Optional:** Modify `args` in `docker-compose.prod.yml` for frontend customization.
@@ -292,7 +361,7 @@ You can use Docker Compose to run both a database and production container local
 4. Run `docker-compose -f docker-compose.prod.yml up` manually or e.g. via `systemd`.
 5. Access the app at <http://localhost:8000>.
 
-### Docker (manual)
+#### Docker (manual)
 
 If you don't want to use Docker Compose, or already have a database, you can run a plain Docker container locally.
 
@@ -311,9 +380,13 @@ If you don't want to use Docker Compose, or already have a database, you can run
       - Locally built image: `ilmomasiina` (what was after `-t` in `docker build`)
 4. Access the app at <http://localhost:3000>.
 
-### Running without Docker
+#### Running without Docker
 
-You can also set up a production deployment without Docker. **This method is not recommended.**
+> [!WARNING]
+> When you run Ilmomasiina without Docker, we cannot provide support if something goes wrong.
+> This configuration depends a lot on your own machine being set up correctly.
+
+You can also set up a production deployment without Docker.
 
 1. Install a suitable Node version (e.g. using nvm).
 2. Run `npm install -g pnpm@8` to install pnpm. Then run `pnpm install --frozen-lockfile` to setup cross-dependencies
@@ -377,24 +450,9 @@ RewriteRule ^ilmo/(.*)$ http://127.0.0.1:3000/$1 [P,L]
 ## Development
 
 In development, we recommend [running *without* Docker](#running-without-docker-1). It's easier to use in most cases,
-but you'll need to [set up your own database](#database-setup). That is easiest to do [with Docker](#postgresql-with-docker).
+but you'll need to [set up your own database](#database-setup). That, on the other hand, is easiest to do [with Docker](#postgresql-with-docker).
 
 There's also a [Docker Compose setup](#docker-compose-1) with some significant drawbacks.
-
-### VS Code setup
-
-Currently Prettier is not used in the project, so here is a recommended `.vscode/settings.json` config:
-
-```json
-{
-  "[typescript]": {
-    "editor.defaultFormatter": "vscode.typescript-language-features"
-  },
-  "[typescriptreact]": {
-    "editor.defaultFormatter": "vscode.typescript-language-features"
-  }
-}
-```
 
 ### Running without Docker
 
