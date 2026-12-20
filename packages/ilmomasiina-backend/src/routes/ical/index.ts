@@ -6,7 +6,9 @@ import remarkGfm from "remark-gfm";
 import { Op } from "sequelize";
 import stripMarkdown from "strip-markdown";
 
+import type { ICalQuery } from "@tietokilta/ilmomasiina-models";
 import config, { eventDetailsUrl } from "../../config";
+import { isKnownLanguage } from "../../i18n";
 import { Event } from "../../models/event";
 import { getBranding, getDefaultLanguage, getTimezone } from "../../settings";
 import createCache from "../../util/cache";
@@ -79,7 +81,7 @@ export function icsAttrsFromEvent(
   };
 }
 
-export async function eventsAsICal() {
+export async function eventsAsICal(language: string) {
   const events = await Event.scope("user").findAll({
     where: [
       {
@@ -98,13 +100,10 @@ export async function eventsAsICal() {
   });
 
   const { icalCalendarName } = await getBranding();
-  const defaultLanguage = await getDefaultLanguage();
   const timezone = await getTimezone();
 
   const { error, value } = createEvents(
-    events
-      .filter(isICalExportable)
-      .map((event) => icsAttrsFromEvent(event, { icalCalendarName, language: defaultLanguage, timezone })),
+    events.filter(isICalExportable).map((event) => icsAttrsFromEvent(event, { icalCalendarName, language, timezone })),
   );
 
   if (error != null) throw new Error(`Failed to generate iCalendar: ${error}`);
@@ -118,9 +117,15 @@ export const eventsAsICalCached = createCache({
   get: eventsAsICal,
 });
 
-export async function sendICalFeed(request: FastifyRequest, reply: FastifyReply): Promise<string> {
-  // Generate iCal content (as a string)
-  const cal = await eventsAsICalCached(undefined);
+export async function sendICalFeed(
+  request: FastifyRequest<{ Querystring: ICalQuery }>,
+  reply: FastifyReply,
+): Promise<string> {
+  // Unknown languages fall back to the default rather than erroring, to keep existing subscriptions working.
+  // Resolving before the cache also keeps the cache keys to known languages.
+  const { lang } = request.query;
+  const language = lang !== undefined && isKnownLanguage(lang) ? lang : await getDefaultLanguage();
+  const cal = await eventsAsICalCached(language);
 
   reply.status(200);
   reply.type("text/calendar"); // Set proper content type header

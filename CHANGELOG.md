@@ -42,6 +42,7 @@
 - Proper support for multiple frontends
   - Events can now specify a preferred frontend, and emails will use the correct URLs
 - Signup confirmations now include an iCal attachment for adding the event to a calendar
+- The iCal feed supports a `lang` query parameter, e.g. `/api/ical?lang=en`, to export events in that language
 - Event descriptions now support blockquotes in Markdown
 - Frontend pages now set useful page titles
 - **ilmomasiina-client:** Added payment support to EditSignup, including new state flags in context
