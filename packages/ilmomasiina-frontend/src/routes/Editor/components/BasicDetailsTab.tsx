@@ -153,13 +153,12 @@ const BasicDetailsTab = () => {
         <FieldRow
           name="endDate"
           label={t("editor.basic.endDate")}
-          help={t("editor.basic.endDate.info")}
           as={DateTimePicker}
           config={dateTimePickerConfig}
           rangeStart={date}
           dateHint={date}
           dateOnly={wholeDayEvent}
-          required={wholeDayEvent}
+          required
         />
       )}
       {eventType !== EditorEventType.ONLY_EVENT && (

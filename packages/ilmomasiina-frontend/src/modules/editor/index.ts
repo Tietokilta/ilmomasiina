@@ -16,7 +16,7 @@ import { FALLBACK_LANGUAGE } from "../../i18n";
 import storeSlice from "../../utils/storeSlice";
 import { getDefaultLanguage } from "../settings";
 import type { Root } from "../store";
-import { editorEventToServer } from "./selectors";
+import { editorEventToServer, initialEditorEvent } from "./selectors";
 import type {
   AdminSignupWithQuota,
   EditorEvent,
@@ -29,6 +29,7 @@ import type {
 const initialState: EditorState = {
   event: null,
   isNew: true,
+  initialFormData: null,
   slugAvailability: null,
   // Replaced harmlessly when the event is loaded.
   selectedLanguage: FALLBACK_LANGUAGE,
@@ -63,6 +64,7 @@ export type EditorSlice = EditorState & {
   editNewSignup: (language: string) => void;
   signupEditCanceled: () => void;
   deleteSignup: (id: SignupID) => Promise<boolean>;
+  refreshSignups: () => Promise<void>;
   saveSignup: (formData: EditorSignup) => Promise<void>;
 };
 
@@ -99,6 +101,7 @@ export const editorSlice = storeSlice<Root>()("editor", (set, get, store, getSli
     setSlice({
       event,
       isNew,
+      initialFormData: initialEditorEvent(event, isNew),
       selectedLanguage: event?.defaultLanguage ?? getDefaultLanguage(),
       loadError: undefined,
     }),
@@ -195,6 +198,16 @@ export const editorSlice = storeSlice<Root>()("editor", (set, get, store, getSli
       return true;
     } catch {
       return false;
+    }
+  },
+  refreshSignups: async () => {
+    const { event } = getSlice();
+    if (!event) return;
+    try {
+      const response = await get().auth.adminApiFetch<AdminEventResponse>(`admin/events/${event.id}`);
+      setSlice({ event: response });
+    } catch (e) {
+      setSlice({ loadError: e as ApiError });
     }
   },
   saveSignup: async (formData: EditorSignup): Promise<void> => {

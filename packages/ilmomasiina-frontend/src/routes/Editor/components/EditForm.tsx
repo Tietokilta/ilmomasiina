@@ -10,8 +10,8 @@ import { toast } from "react-toastify";
 
 import { ApiError, errorDesc } from "@tietokilta/ilmomasiina-client";
 import type { TKey } from "../../../i18n";
-import { prepareEditorEvent, selectFormData, serverEventToEditor } from "../../../modules/editor/selectors";
-import type { EditorEvent } from "../../../modules/editor/types";
+import { prepareEditorEvent } from "../../../modules/editor/selectors";
+import type { EditorEvent, EditorQuestion, EditorQuota } from "../../../modules/editor/types";
 import useStore from "../../../modules/store";
 import paths from "../../../paths";
 import convertZodError from "../../../utils/convertZodError";
@@ -102,8 +102,17 @@ function validate(event: EditorEvent) {
   return result.success ? undefined : convertZodError(result.error);
 }
 
+/** Fills in IDs for questions or quotas that were just saved. */
+const fillIds = <T extends EditorQuestion | EditorQuota>(current: T[], submitted: T[], saved: { id: string }[]) =>
+  current.map((item) => {
+    // The form might have been edited while saving. Find what position the current
+    // form item was sent in, then read the ID off what the server returned for that position.
+    const index = submitted.findIndex(({ key }) => key === item.key);
+    return index === -1 ? item : { ...item, id: saved[index].id };
+  });
+
 const EditForm = () => {
-  const initialValues = useStore(selectFormData);
+  const initialValues = useStore((state) => state.editor.initialFormData!);
   const { isNew, event, publishNewEvent, publishEventUpdate } = useStore((state) => state.editor);
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -113,7 +122,7 @@ const EditForm = () => {
       let saved;
       if (isNew) {
         saved = await publishNewEvent(data);
-        void navigate(paths.adminEditEvent(saved.id));
+        void navigate(paths.adminEditEvent(saved.id), { replace: true });
         toast.success(t("editor.status.createSuccess"), { autoClose: 2000 });
       } else {
         saved = await publishEventUpdate(event!.id, data);
@@ -121,12 +130,12 @@ const EditForm = () => {
           toast.success(t("editor.status.saveSuccess"), { autoClose: 2000 });
         }
       }
-      // Update questions/quotas to get IDs from the server
+      // Update updatedAt and new question/quota IDs from the server. Avoid losing extra editor-side state.
       if (saved) {
-        const newFormData = serverEventToEditor(saved);
+        const { quotas, questions } = form.getState().values;
         form.change("updatedAt", saved.updatedAt);
-        form.change("quotas", newFormData.quotas);
-        form.change("questions", newFormData.questions);
+        form.change("quotas", fillIds(quotas, data.quotas, saved.quotas));
+        form.change("questions", fillIds(questions, data.questions, saved.questions));
       }
     } catch (error) {
       toast.error(t(errorDesc<TKey>(error as ApiError, "editor.saveError")), {

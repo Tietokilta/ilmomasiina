@@ -1,11 +1,9 @@
 import { tz } from "@date-fns/tz";
 import { set, startOfDay } from "date-fns";
-import { createSelector } from "reselect";
 
 import { AdminEventResponse, OPTION_QUESTION_TYPES, PaymentMode } from "@tietokilta/ilmomasiina-models";
 import i18n from "../../i18n";
 import { getDefaultLanguage, getTimezone } from "../settings";
-import type { Root } from "../store";
 import { ConvertedEditorEvent, EditorDate, EditorEvent, EditorEventType } from "./types";
 
 export const defaultEvent = (): EditorEvent => ({
@@ -166,28 +164,25 @@ export const editorEventToServer = (rawForm: EditorEvent): ConvertedEditorEvent 
   };
 };
 
-export const selectFormData = createSelector(
-  (state: Root) => state.editor.isNew,
-  (state: Root) => state.editor.event,
-  (isNew, event) => {
-    if (!event) return defaultEvent();
-    const converted = serverEventToEditor(event);
+/** Returns the initial state of the event form for a newly loaded event, or a new one if `event` is null. */
+export const initialEditorEvent = (event: AdminEventResponse | null, isNew: boolean): EditorEvent => {
+  if (!event) return defaultEvent();
+  const converted = serverEventToEditor(event);
 
-    // For copying events, change the title/slug and remove IDs
-    if (isNew) {
-      converted.slug = `copy-of-${converted.slug}`;
-      converted.title = i18n.t("editor.basic.name.copyPrefix", { lng: converted.defaultLanguage }) + converted.title;
-      for (const [lang, languageVersion] of Object.entries(converted.languages)) {
-        languageVersion.title = i18n.t("editor.basic.name.copyPrefix", { lng: lang }) + languageVersion.title;
-      }
-      for (const quota of converted.quotas) {
-        quota.id = undefined;
-      }
-      for (const question of converted.questions) {
-        question.id = undefined;
-      }
+  // For copying events, change the title/slug and remove IDs
+  if (isNew) {
+    converted.slug = `copy-of-${converted.slug}`;
+    converted.title = i18n.t("editor.basic.name.copyPrefix", { lng: converted.defaultLanguage }) + converted.title;
+    for (const [lang, languageVersion] of Object.entries(converted.languages)) {
+      languageVersion.title = i18n.t("editor.basic.name.copyPrefix", { lng: lang }) + languageVersion.title;
     }
+    for (const quota of converted.quotas) {
+      quota.id = undefined;
+    }
+    for (const question of converted.questions) {
+      question.id = undefined;
+    }
+  }
 
-    return converted;
-  },
-);
+  return converted;
+};

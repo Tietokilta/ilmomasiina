@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { Sequelize } from "sequelize";
 import { Mock } from "vitest";
 
 import EmailService from "../src/mail";
@@ -6,6 +7,7 @@ import { User } from "../src/models/user";
 
 declare global {
   /* eslint-disable vars-on-top -- declare global needs these to be var, not let */
+  var db: Sequelize;
   var server: FastifyInstance;
   var emailSend: Mock<(typeof EmailService)["send"]>;
   var consoleLog: Mock<typeof console.log>;

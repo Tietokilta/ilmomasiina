@@ -291,6 +291,75 @@ function eventBody(): EventCreateBody {
   };
 }
 
+/** Generates an event body with a question with the given options in the default language and others. */
+function bodyWithOptions(options: string[], ...localizedOptions: (string[] | null)[]) {
+  return {
+    quotas: [],
+    questions: [
+      { type: QuestionType.SELECT, question: "Question", required: false, public: false, options, prices: null },
+    ],
+    languages: Object.fromEntries(
+      localizedOptions.map((localized, i) => [
+        ["fi", "sv"][i],
+        {
+          title: "",
+          description: "",
+          price: "",
+          location: "",
+          webpageUrl: "",
+          facebookUrl: "",
+          verificationEmail: "",
+          quotas: [],
+          questions: [{ question: "", options: localized }],
+        },
+      ]),
+    ),
+  };
+}
+
+/** Invalid options for `bodyWithOptions()`. */
+const invalidOptions: [string[], ...(string[] | null)[]][] = [
+  // Missing in another language
+  [["A", "B"], null],
+  // Wrong number in another language
+  [["A", "B"], ["X"]],
+  [
+    ["A", "B"],
+    ["X", "Y", "Z"],
+  ],
+  // Duplicate in default language
+  [["A", "B", "A"]],
+  [
+    ["A", "B", "B"],
+    ["X", "Y", "Z"],
+  ],
+  // Duplicate in another language
+  [
+    ["A", "B"],
+    ["X", "X"],
+  ],
+  // Conflict between default and another language
+  [
+    ["A", "B"],
+    ["B", ""],
+  ],
+  [
+    ["A", "B"],
+    ["", "A"],
+  ],
+  // Conflict between other languages
+  [
+    ["A", "B"],
+    ["X", "Y"],
+    ["", "X"],
+  ],
+  [
+    ["A", "B", "C"],
+    ["X", "Y", "Z"],
+    ["A", "Z", ""],
+  ],
+];
+
 describe("POST /api/admin/events", () => {
   test("creates events", async () => {
     const options = [testQuestionOptions(), testQuestionOptions()];
@@ -477,7 +546,14 @@ describe("POST /api/admin/events", () => {
     });
     expect(response.statusCode).toBe(400);
 
-    // Date must be set if end date is set
+    // Start and end dates must be both set or both null
+    [, response] = await createEvent({
+      ...createBody,
+      date: new Date().toISOString(),
+      endDate: null,
+    });
+    expect(response.statusCode).toBe(400);
+
     [, response] = await createEvent({
       ...createBody,
       date: null,
@@ -526,9 +602,23 @@ describe("POST /api/admin/events", () => {
     // Options must be non-empty strings when provided
     [, response] = await createEvent({ ...createBody, questions: [{ ...optionQuestion, options: ["A", ""] }] });
     expect(response.statusCode).toBe(400);
+    // Options must be unambiguous and match in all languages
+    for (const options of invalidOptions) {
+      // eslint-disable-next-line no-await-in-loop
+      [, response] = await createEvent({ ...createBody, ...bodyWithOptions(...options) });
+      expect(response.statusCode).toBe(400);
+    }
 
     // No event should have been created
     expect(await Event.count()).toBe(0);
+  });
+
+  test("allows the same option text in multiple languages", async () => {
+    const [, response] = await createEvent({
+      ...eventBody(),
+      ...bodyWithOptions(["A", "B", "C"], ["A", "", ""], ["X", "B", ""]),
+    });
+    expect(response.statusCode).toBe(201);
   });
 
   test("normalizes options and prices to null when applicable", async () => {
@@ -721,7 +811,14 @@ describe("PATCH /api/admin/events/:id", () => {
     });
     expect(response.statusCode).toBe(400);
 
-    // Date must be set if end date is set
+    // Start and end dates must be both set or both null
+    [, response] = await updateEvent(event, {
+      ...updateBody,
+      date: new Date().toISOString(),
+      endDate: null,
+    });
+    expect(response.statusCode).toBe(400);
+
     [, response] = await updateEvent(event, {
       ...updateBody,
       date: null,
@@ -770,10 +867,66 @@ describe("PATCH /api/admin/events/:id", () => {
     // Options must be non-empty strings when provided
     [, response] = await updateEvent(event, { ...updateBody, questions: [{ ...optionQuestion, options: ["A", ""] }] });
     expect(response.statusCode).toBe(400);
+    // Options must be unambiguous and match in all languages
+    for (const options of invalidOptions) {
+      // eslint-disable-next-line no-await-in-loop
+      [, response] = await updateEvent(event, { ...updateBody, ...bodyWithOptions(...options) });
+      expect(response.statusCode).toBe(400);
+    }
 
     // Verify that nothing was changed
     const [after] = await fetchAdminEventDetails(event);
     expect(after).toEqual(before);
+  });
+
+  test("validates options against existing questions when only updating languages", async () => {
+    const event = await testEvent({ questionCount: 0, quotaCount: 0 });
+    const [{ updatedAt }] = await updateEvent(event, {
+      updatedAt: event.updatedAt.toISOString(),
+      ...bodyWithOptions(["A", "B"]),
+    });
+
+    const { languages: invalid } = bodyWithOptions(["A", "B"], ["B", ""]);
+    const [, invalidResponse] = await updateEvent(event, { updatedAt, languages: invalid });
+    expect(invalidResponse.statusCode).toBe(400);
+
+    const { languages: valid } = bodyWithOptions(["A", "B"], ["X", ""]);
+    const [updated, validResponse] = await updateEvent(event, { updatedAt, languages: valid });
+    expect(validResponse.statusCode).toBe(200);
+    expect(updated.questions[0].options).toEqual(["A", "B"]);
+    expect(updated.languages.fi.questions[0].options).toEqual(["X", ""]);
+  });
+
+  test("validates options against existing languages when only updating questions", async () => {
+    const event = await testEvent({ questionCount: 0, quotaCount: 0 });
+    const [{ updatedAt }] = await updateEvent(event, {
+      updatedAt: event.updatedAt.toISOString(),
+      ...bodyWithOptions(["A", "B"], ["X", ""]),
+    });
+
+    const { questions: invalid } = bodyWithOptions(["A", "X"]);
+    const [, invalidResponse] = await updateEvent(event, { updatedAt, questions: invalid });
+    expect(invalidResponse.statusCode).toBe(400);
+
+    const { questions: valid } = bodyWithOptions(["A", "C"]);
+    const [updated, validResponse] = await updateEvent(event, { updatedAt, questions: valid });
+    expect(validResponse.statusCode).toBe(200);
+    expect(updated.questions[0].options).toEqual(["A", "C"]);
+    expect(updated.languages.fi.questions[0].options).toEqual(["X", ""]);
+  });
+
+  test("updates options in existing languages when only updating questions", async () => {
+    const event = await testEvent({ questionCount: 0, quotaCount: 0 });
+    const body = bodyWithOptions(["A", "B"], ["X", "Y"]);
+    const [{ updatedAt }] = await updateEvent(event, { updatedAt: event.updatedAt.toISOString(), ...body });
+
+    const [updated, response] = await updateEvent(event, {
+      updatedAt,
+      questions: [{ ...body.questions[0], type: QuestionType.TEXT }],
+    });
+    expect(response.statusCode).toBe(200);
+    expect(updated.questions[0].options).toBe(null);
+    expect(updated.languages.fi.questions[0].options).toBe(null);
   });
 
   test("normalizes question options and prices on update", async () => {

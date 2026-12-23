@@ -19,6 +19,7 @@ const ACTION_STRINGS = {
   [AuditEvent.PUBLISH_EVENT]: "auditLog.description.publishEvent",
   [AuditEvent.UNPUBLISH_EVENT]: "auditLog.description.unpublishEvent",
   [AuditEvent.DELETE_EVENT]: "auditLog.description.deleteEvent",
+  [AuditEvent.MIGRATE_EVENT]: "auditLog.description.migrateEvent",
   [AuditEvent.CREATE_SIGNUP]: "auditLog.description.createSignup",
   [AuditEvent.EDIT_SIGNUP]: "auditLog.description.editSignup",
   [AuditEvent.DELETE_SIGNUP]: "auditLog.description.deleteSignup",
@@ -47,6 +48,7 @@ function useItemDescription(item: AuditLogItemSchema) {
     case AuditEvent.PUBLISH_EVENT:
     case AuditEvent.UNPUBLISH_EVENT:
     case AuditEvent.DELETE_EVENT:
+    case AuditEvent.MIGRATE_EVENT:
       return (
         <Trans t={t} i18nKey={ACTION_STRINGS[item.action]}>
           created event

@@ -36,12 +36,10 @@ export const publicEventAttributes = Type.Object({
   // Not per language as it's used for fetching events.
   slug: eventSlug,
   date: Nullable(Type.String({ format: "date-time" }), {
-    description:
-      "Event start date. Considered to be the start date if endDate is also set. If null, " +
-      "the event is signup-only.",
+    description: "Event start date. If null, the event is signup-only.",
   }),
   endDate: Nullable(Type.String({ format: "date-time" }), {
-    description: "Event end date. If null, the event will not appear in iCalendar exports.",
+    description: "Event end date. Set if and only if date is set.",
   }),
   registrationStartDate: Nullable(Type.String({ format: "date-time" }), {
     description: "Event signup opening date. If null, the event does not have a signup.",

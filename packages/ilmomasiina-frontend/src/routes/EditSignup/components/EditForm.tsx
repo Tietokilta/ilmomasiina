@@ -203,7 +203,7 @@ const EditFormBody = ({ handleSubmit, processing, onDelete, onPay }: BodyProps) 
 };
 
 const EditForm = () => {
-  const { localizedEvent: event, localizedSignup: signup, isNew, preview } = useEditSignupContext();
+  const { event, signup, isNew, preview, canEditPaidQuestions } = useEditSignupContext();
   const updateSignup = useUpdateSignup();
   const deleteSignup = useDeleteSignup();
   const startPayment = useStartPayment();
@@ -214,16 +214,24 @@ const EditForm = () => {
     i18n: { language },
   } = useTranslation();
 
-  // Convert answers to object form for react-final-form.
-  const initialValues = useMemo(() => signupToFormData(signup!), [signup]);
+  // Convert answers to the form used by react-final-form. This must not depend on the current language,
+  // so that changing it doesn't reset the form.
+  const initialValues = useMemo(() => signupToFormData(signup!, event!), [signup, event]);
 
   const onSubmit = useEvent(async (formData: SignupFormData) => {
     if (preview) return undefined;
     const progressToast = toast.loading(isNew ? t("editSignup.status.signup") : t("editSignup.status.edit"));
-    // Convert answers back from object to array.
-    const update = formDataToSignupUpdate(formData);
+    // Set the language from the UI, translate answers to that language, and convert back to API format.
+    const update = formDataToSignupUpdate(
+      { ...formData, language },
+      event!,
+      // If the user cannot edit paid questions, try to keep the original answers for those questions
+      // as saved in the signup. The user cannot edit them anyway, so if they're now invalid, tough luck.
+      // The server would reject trying to change them anyway.
+      canEditPaidQuestions ? undefined : signup!.answers,
+    );
     try {
-      const updated = await updateSignup({ ...update, language });
+      const updated = await updateSignup(update);
       toast.update(progressToast, {
         render: isNew
           ? updated.paymentStatus != null

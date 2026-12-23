@@ -655,87 +655,8 @@ describe("validateAnswersAndGetProducts", () => {
       );
       expect(answerErrors).toEqual({ [question.id]: SignupFieldError.DUPLICATE_OPTION });
     });
-  });
 
-  describe("validates options to prevent ambiguity", () => {
-    const baseQuestion = {
-      id: "checkbox-question",
-      order: 0,
-      question: "Checkbox question",
-      type: QuestionType.CHECKBOX,
-      eventId: "test-event-id",
-      required: false,
-      public: false,
-    } satisfies Partial<QuestionAttributes>;
-
-    test("rejects duplicate options in default locale", () => {
-      const question: QuestionAttributes = {
-        ...baseQuestion,
-        options: ["Option A", "Option B", "Option A"], // duplicate Option A
-        prices: [100, 200, 300],
-      };
-
-      consoleWarn.mockImplementation(() => {}); // Suppress expected warning log
-
-      const { answerErrors } = validateQuestion(question, ["Option A"]);
-      expect(answerErrors).toEqual({ [question.id]: SignupFieldError.DUPLICATE_OPTION });
-    });
-
-    test("rejects duplicate options in locales", () => {
-      const question: QuestionAttributes = {
-        ...baseQuestion,
-        options: ["Option A", "Option B", "Option C"],
-        prices: [100, 200, 300],
-      };
-
-      consoleWarn.mockImplementation(() => {}); // Suppress expected warning log
-
-      const { answerErrors } = validateQuestion(question, ["Vaihtoehto A"], {
-        question: "Kysymys",
-        options: ["Vaihtoehto A", "Vaihtoehto B", "Vaihtoehto B"], // duplicate Vaihtoehto B
-      });
-      expect(answerErrors).toEqual({ [question.id]: SignupFieldError.DUPLICATE_OPTION });
-    });
-
-    test("rejects duplicate options between a locale and default", () => {
-      const question: QuestionAttributes = {
-        ...baseQuestion,
-        options: ["Option A", "Option B", "Option C"],
-        prices: [100, 200, 300],
-      };
-      const localizedQuestion: QuestionLanguage = {
-        question: "Kysymys",
-        options: ["Vaihtoehto A", "Vaihtoehto B", "Option B"], // duplicate Option B
-      };
-
-      consoleWarn.mockImplementation(() => {}); // Suppress expected warning log
-
-      const { answerErrors } = validateQuestion(question, ["Option A"], localizedQuestion);
-      expect(answerErrors).toEqual({ [question.id]: SignupFieldError.DUPLICATE_OPTION });
-    });
-
-    test("rejects duplicate options between locales", () => {
-      const question: QuestionAttributes = {
-        ...baseQuestion,
-        options: ["Option A", "Option B", "Option C"],
-        prices: [100, 200, 300],
-      };
-      const secondLocale: QuestionLanguage = {
-        question: "Kysymys",
-        options: ["Vaihtoehto A", "Vaihtoehto B", "Vaihtoehto C"],
-      };
-      const thirdLocale: QuestionLanguage = {
-        question: "Fråga",
-        options: ["Alternativ A", "Alternativ B", "Vaihtoehto B"], // duplicate Vaihtoehto B
-      };
-
-      consoleWarn.mockImplementation(() => {}); // Suppress expected warning log
-
-      const { answerErrors } = validateQuestion(question, ["Option A"], secondLocale, thirdLocale);
-      expect(answerErrors).toEqual({ [question.id]: SignupFieldError.DUPLICATE_OPTION });
-    });
-
-    test("allows duplicate options with matching positions", () => {
+    test("allows the same option text in multiple languages", () => {
       const question: QuestionAttributes = {
         ...baseQuestion,
         options: ["Option A", "Option B", "Option C"],

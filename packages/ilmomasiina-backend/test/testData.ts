@@ -109,9 +109,8 @@ export function testEventAttributes({
 }
 
 export function testQuestionOptions() {
-  return faker.helpers.multiple(() => faker.lorem.words({ min: 1, max: 3 }), {
-    count: { min: 1, max: 8 },
-  });
+  // Options must be unique.
+  return faker.helpers.uniqueArray(() => faker.lorem.words({ min: 1, max: 3 }), faker.number.int({ min: 1, max: 8 }));
 }
 
 export function testQuestionPrices(optionCount: number) {

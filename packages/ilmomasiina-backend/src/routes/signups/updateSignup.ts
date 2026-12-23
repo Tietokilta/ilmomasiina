@@ -123,42 +123,17 @@ export function validateAnswersAndGetProducts(
     const validOptions = new Map<string, number>();
 
     if (OPTION_QUESTION_TYPES.includes(question.type) && question.options) {
-      // First, collect valid options and their prices from the default language
-      question.options.forEach((opt, i) => {
-        if (validOptions.has(opt)) {
-          // These shouldn't occur after 3.0, but can exist in the database from before.
-          console.warn(`Duplicate option "${opt}" detected in question ${question.id}`);
-          error = SignupFieldError.DUPLICATE_OPTION;
-          return;
-        }
-        validOptions.set(opt, i);
-      });
-      // Then, collect valid options from other languages
-      for (const lang of Object.values(event.languages)) {
-        const localized = lang.questions[index];
-
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- indexing may fail
-        if (localized && localized.options) {
-          // eslint-disable-next-line @typescript-eslint/no-loop-func -- func is only used immediately in forEach
-          localized.options.forEach((opt, i) => {
-            // Only include non-empty options, since empty ones use the default language
-            if (!opt) return;
-
-            if (validOptions.has(opt) && validOptions.get(opt) !== i) {
-              console.warn(`Duplicate option "${opt}" detected in question ${question.id}`);
-              error = SignupFieldError.DUPLICATE_OPTION;
-              return;
-            }
-            validOptions.set(opt, i);
-          });
+      // Collect valid options from all languages. Event.validateLanguages() ensures that these are unambiguous.
+      const localizedOptions = Object.values(event.languages).map((lang) => lang.questions[index]?.options ?? []);
+      for (const options of [question.options, ...localizedOptions]) {
+        for (const [i, option] of options.entries()) {
+          // Only include non-empty options, since empty ones use the default language
+          if (option) validOptions.set(option, i);
         }
       }
     }
 
-    if (error) {
-      // There was an error collecting valid options, skip further validation.
-      answer = "";
-    } else if (!answer || !answer.length) {
+    if (!answer || !answer.length) {
       // Disallow empty answers to required questions
       if (question.required) {
         error = SignupFieldError.MISSING;

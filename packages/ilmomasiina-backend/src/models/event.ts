@@ -159,7 +159,8 @@ export class Event extends Model<EventManualAttributes, EventCreationAttributes>
     return this.payments !== PaymentMode.DISABLED;
   }
 
-  /** Validates that the languages for the event contain match the given questions and quotas.
+  /** Validates that the languages for the event match the given questions and quotas,
+   * and that question options are unambiguous across languages.
    *
    * Removes answer options from questions that do not have them defined in the default language.
    * This expects that options have already been removed from questions that don't support options.
@@ -177,23 +178,38 @@ export class Event extends Model<EventManualAttributes, EventCreationAttributes>
       if (language.questions.length !== questions.length)
         throw new EventValidationError(`language ${langKey} has wrong number of questions`);
 
-      for (let i = 0; i < questions.length; i++) {
-        const question = questions[i];
+      for (const [i, question] of questions.entries()) {
         const localizedQuestion = language.questions[i];
-        // Check that option counts match if present on both.
-        // Options being unnecessarily set for a language has no effect.
-        // Options being unset on a language just falls back to the default language.
-        if (
-          question.options &&
-          localizedQuestion.options &&
-          question.options.length !== localizedQuestion.options.length
-        ) {
+        // Check that option counts match if the question has options.
+        if (question.options && question.options.length !== localizedQuestion.options?.length) {
           throw new EventValidationError(`question ${i} in language ${langKey} has wrong number of options`);
         }
         // Remove options if the question does not have them.
         // We expect Question.normalizeOptions() to remove unnecessary options before this is called.
-        if (!question.options) {
+        if (!question.options && localizedQuestion.options) {
           localizedQuestion.options = null;
+          // Sequelize doesn't detect changes inside JSON columns.
+          this.changed("languages", true);
+        }
+      }
+    }
+
+    // Check that the same text always refers to the same option, so that answers in any language are unambiguous.
+    for (const [i, question] of questions.entries()) {
+      const allOptions = [
+        question.options,
+        ...Object.values(this.languages).map((language) => language.questions[i].options),
+      ];
+      const optionIndexes = new Map<string, number>();
+      for (const options of allOptions) {
+        if (!options) continue;
+        for (const [optIndex, option] of options.entries()) {
+          // Empty options fall back to the default language, so ignore them here.
+          if (!option) continue;
+          if ((optionIndexes.get(option) ?? optIndex) !== optIndex) {
+            throw new EventValidationError(`question ${i} has multiple options with the text "${option}"`);
+          }
+          optionIndexes.set(option, optIndex);
         }
       }
     }
@@ -336,8 +352,8 @@ export default function setupEventModel(sequelize: Sequelize) {
           if (this.date === null && this.registrationStartDate === null) {
             throw new EventValidationError("either date or registrationStartDate/registrationEndDate must be set");
           }
-          if (this.date === null && this.endDate !== null) {
-            throw new EventValidationError("endDate may only be set with date");
+          if ((this.date === null) !== (this.endDate === null)) {
+            throw new EventValidationError("only neither or both of date and endDate may be set");
           }
           if ((this.registrationStartDate === null) !== (this.registrationEndDate === null)) {
             throw new EventValidationError(

@@ -47,6 +47,7 @@ The project is divided into four packages. Source folders are listed under each,
     - `src/mail`: Code for formatting and sending emails, plus React templates.
     - `test/unit`: Unit tests for backend functions.
     - `test/routes`: Integration tests for API routes.
+    - `test/migrations`: Tests for database migrations.
     - `emails`: Assets like CSS for email templates.
 - `ilmomasiina-client` contains reusable client code for the user-facing parts of the frontend.
     - `src/modules`: API access and minimal state logic for each route provided by this package.

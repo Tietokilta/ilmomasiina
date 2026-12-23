@@ -140,10 +140,14 @@ const EditSignupModal = () => {
     };
   }, [values, editedSignup, currency]);
 
-  const initialValues = useMemo(() => editedSignup && signupToFormData(editedSignup), [editedSignup]);
+  const event = editSignupCtx?.event;
+  const initialValues = useMemo(
+    () => editedSignup && event && signupToFormData(editedSignup, event),
+    [editedSignup, event],
+  );
 
   const onSubmit = useEvent(async (formData: SignupFormData<EditorSignup>) => {
-    const update = formDataToSignupUpdate(formData);
+    const update = formDataToSignupUpdate(formData, event!);
     try {
       await saveSignup(update);
       toast.success(t("editor.editSignup.success"), { autoClose: 5000 });

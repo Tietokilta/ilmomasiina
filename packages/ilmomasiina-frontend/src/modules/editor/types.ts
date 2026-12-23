@@ -35,8 +35,11 @@ export type EditorExistingSignup = Required<AdminSignupUpdateBody> &
 export type EditorSignup = EditorNewSignup | EditorExistingSignup;
 
 export interface EditorState {
+  /** The event as last seen on the server. */
   event: AdminEventResponse | null;
   isNew: boolean;
+  /** Initial state of the event form. Only changes when an event is loaded, as changing it resets the form. */
+  initialFormData: EditorEvent | null;
   loadError?: ApiError;
   slugAvailability: null | "checking" | CheckSlugResponse;
   selectedLanguage: string;
