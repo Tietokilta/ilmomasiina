@@ -48,6 +48,7 @@
   },
   "dependencies": {
     "@fastify/compress": "^9.2.0",
+    "@fastify/cookie": "^11.1.6",
     "@fastify/cors": "^11.3.0",
     "@fastify/sensible": "^6.0.5",
     "@fastify/static": "^10.1.4",
@@ -75,6 +76,7 @@
     "mysql2": "^3.24.4",
     "node-cron": "^4.6.0",
     "nodemailer": "^10.0.10",
+    "openid-client": "^6.9.1",
     "pg": "^8.23.0",
     "pg-hstore": "^2.3.4",
     "react": "^19.3.0",

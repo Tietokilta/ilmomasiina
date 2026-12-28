@@ -35,13 +35,15 @@ export default async function createInitialUser(
   request: FastifyRequest<{ Body: UserCreateSchema }>,
   reply: FastifyReply,
 ): Promise<AdminLoginResponse> {
-  AdminPasswordAuth.validateNewPassword(request.body.password);
+  // The body may contain undeclared properties, so pick the allowed ones.
+  const { email, password } = request.body;
+  AdminPasswordAuth.validateNewPassword(password);
 
   const user = await getSequelize().transaction(async (transaction) => {
     if (await isInitialSetupDone(transaction)) {
       throw new InitialSetupAlreadyDone("The initial admin user has already been created.");
     }
-    return createUser(request.body, request.logEvent, transaction);
+    return createUser({ email, password }, request.logEvent, transaction);
   });
 
   const accessToken = this.adminSession.createSession(user);

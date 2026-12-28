@@ -27,6 +27,8 @@ const ACTION_STRINGS = {
   [AuditEvent.DELETE_USER]: "auditLog.description.deleteUser",
   [AuditEvent.RESET_PASSWORD]: "auditLog.description.resetPassword",
   [AuditEvent.CHANGE_PASSWORD]: "auditLog.description.changeOwnPassword",
+  [AuditEvent.LINK_USER_OIDC]: "auditLog.description.linkUserOidc",
+  [AuditEvent.CHANGE_USER_EMAIL]: "auditLog.description.changeUserEmail",
   [AuditEvent.START_PAYMENT]: "auditLog.description.startPayment",
   [AuditEvent.COMPLETE_PAYMENT]: "auditLog.description.completePayment",
   [AuditEvent.EXPIRE_PAYMENT]: "auditLog.description.expirePayment",
@@ -80,7 +82,10 @@ function useItemDescription(item: AuditLogItemSchema) {
     case AuditEvent.CREATE_USER:
     case AuditEvent.DELETE_USER:
     case AuditEvent.RESET_PASSWORD:
+    case AuditEvent.LINK_USER_OIDC:
       return t(ACTION_STRINGS[item.action], { user: extra.email });
+    case AuditEvent.CHANGE_USER_EMAIL:
+      return t(ACTION_STRINGS[item.action], { oldEmail: extra.oldEmail, email: extra.email });
     case AuditEvent.EDIT_SETTINGS:
       return t(ACTION_STRINGS[item.action], {
         changed: Array.isArray(extra.changed) ? extra.changed.join(", ") : "",

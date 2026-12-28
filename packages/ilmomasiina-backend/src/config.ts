@@ -86,6 +86,7 @@ const defaultSettings: SettingsUpdateBody = {
     footerHomeText: envString("BRANDING_FOOTER_HOME_TEXT", ""),
     footerHomeLink: envString("BRANDING_FOOTER_HOME_LINK", ""),
     loginPlaceholderEmail: envString("BRANDING_LOGIN_PLACEHOLDER_EMAIL", ""),
+    oidcProviderName: "",
     mailFooterText: envString("BRANDING_MAIL_FOOTER_TEXT", "Ilmomasiina"),
     mailFooterLink: envString("BRANDING_MAIL_FOOTER_LINK", baseUrl),
     icalCalendarName: envString("BRANDING_ICAL_CALENDAR_NAME", "Ilmomasiina"),
@@ -233,6 +234,21 @@ const config = {
   stripeCheckoutExpiryMins: envInteger("STRIPE_CHECKOUT_EXPIRY_MINS", 30),
   /** Stripe branding customization. */
   stripeBranding: envJson("STRIPE_BRANDING_JSON", stripeBrandingSchema, {}),
+
+  /** OIDC issuer URL. OIDC login is disabled if unset. */
+  oidcIssuer: envString("OIDC_ISSUER", null) || null,
+  /** OIDC client ID. */
+  oidcClientId: envString("OIDC_CLIENT_ID", null) || null,
+  /** OIDC client secret. */
+  oidcClientSecret: envString("OIDC_CLIENT_SECRET", null) || null,
+  /** Groups allowed to log in via OIDC; belonging to any of them is enough. Comma-separated in the environment.
+   *
+   * If empty, everyone who can log in at the provider is allowed.
+   */
+  oidcRequiredGroups: envString("OIDC_REQUIRED_GROUP", "")
+    .split(",")
+    .map((group) => group.trim())
+    .filter(Boolean),
 } as const;
 
 if (!process.env.PORT && config.nodeEnv === "production") {
@@ -284,6 +300,29 @@ if (!isValidTimezone(config.defaultSettings.timezone)) {
 
 if (config.stripeSecretKey && !config.stripeWebhookSecret) {
   console.warn("STRIPE_WEBHOOK_SECRET is not configured - ignoring webhooks.");
+}
+
+const oidcVariables = [config.oidcIssuer, config.oidcClientId, config.oidcClientSecret];
+if (oidcVariables.some(Boolean) && !oidcVariables.every(Boolean)) {
+  throw new Error("OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET must all be set to enable OIDC login.");
+}
+
+if (config.oidcIssuer) {
+  if (!URL.canParse(config.oidcIssuer)) {
+    throw new Error("OIDC_ISSUER is not a valid URL.");
+  }
+  if (config.nodeEnv === "production" && new URL(config.oidcIssuer).protocol !== "https:") {
+    throw new Error("OIDC_ISSUER must use HTTPS in production.");
+  }
+  if (!config.oidcRequiredGroups.length) {
+    // Don't let everyone in if a restriction was clearly intended.
+    if (process.env.OIDC_REQUIRED_GROUP) {
+      throw new Error("OIDC_REQUIRED_GROUP is set but doesn't contain any groups.");
+    }
+    console.warn(
+      "OIDC_REQUIRED_GROUP is not configured - everyone who can log in at the OIDC provider can log in as an admin.",
+    );
+  }
 }
 
 void i18n.init({

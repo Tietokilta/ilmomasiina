@@ -39,6 +39,7 @@ export const getStoredSettings = createCache({
       currency: config.currency,
       // List the default frontend first, as it is the default choice in the editor.
       frontendNames: ["default", ...Object.keys(config.frontends).filter((name) => name !== "default")],
+      oidcEnabled: config.oidcIssuer !== null,
       hasEnvVariables: Array.from(config.settingsEnvVariables.values()),
     };
     return {

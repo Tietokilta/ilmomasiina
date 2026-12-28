@@ -25,6 +25,7 @@ export const emptyBrandingSettings: BrandingSettings = {
   footerHomeText: "Home",
   footerHomeLink: "https://example.com/",
   loginPlaceholderEmail: "admin@example.com",
+  oidcProviderName: "Test Registry",
   icalCalendarName: "Test Guild Events",
   mailFooterText: "Test Guild ry",
   mailFooterLink: "https://example.com/",
@@ -104,6 +105,7 @@ const defaultSettings: AdminSettings = {
   defaultLanguage: config.defaultSettings.defaultLanguage,
   currency: config.currency,
   frontendNames: ["default"],
+  oidcEnabled: config.oidcIssuer !== null,
   hasEnvVariables: Array.from(config.settingsEnvVariables.values()),
   saved: false,
 };
@@ -222,12 +224,18 @@ describe("GET /api/settings", () => {
     expect(restarted.saved).toBe(true);
   });
 
-  test("fills in colors and images missing from stored settings", async () => {
-    // Simulate settings saved by a version before the colors and images were added.
-    const { primaryColor, infoColor, logo, ...oldBranding } = customBranding;
+  test("fills in fields missing from stored settings", async () => {
+    // Simulate settings saved by a version before these fields were added.
+    const { oidcProviderName, primaryColor, infoColor, logo, ...oldBranding } = customBranding;
     await Setting.upsert({ key: "settings", value: { branding: oldBranding, ...defaultGeneral } });
     const [data] = await fetchAdminSettings();
-    expect(data.branding).toEqual({ ...customBranding, primaryColor: null, infoColor: null, logo: null });
+    expect(data.branding).toEqual({
+      ...customBranding,
+      oidcProviderName: "",
+      primaryColor: null,
+      infoColor: null,
+      logo: null,
+    });
   });
 });
 

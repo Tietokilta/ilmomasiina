@@ -19,6 +19,7 @@ import inviteUser from "./admin/users/inviteUser";
 import listUsers from "./admin/users/listUsers";
 import resetPassword from "./admin/users/resetPassword";
 import { adminLogin, renewAdminToken, requireAdmin } from "./authentication/adminLogin";
+import { createOidcSession, handleOidcCallback, requireOidcEnabled, startOidcLogin } from "./authentication/oidcLogin";
 import { sendAppleTouchIcon, sendFaviconDark, sendFaviconIco, sendFaviconLight, sendLogo } from "./branding";
 import { getEventDetailsForAdmin, getEventDetailsForUser } from "./events/getEventDetails";
 import { getEventsListForAdmin, getEventsListForUser } from "./events/getEventsList";
@@ -446,6 +447,26 @@ async function setupPublicRoutes(fastifyInstance: FastifyInstance) {
       },
     },
     renewAdminToken,
+  );
+
+  // OIDC login routes
+
+  server.get("/users/oidc/login", { onRequest: requireOidcEnabled }, startOidcLogin);
+
+  server.get("/users/oidc/callback", { onRequest: requireOidcEnabled }, handleOidcCallback);
+
+  server.post(
+    "/users/oidc/session",
+    {
+      schema: {
+        response: {
+          ...errorResponses,
+          200: schema.adminLoginResponse,
+        },
+      },
+      onRequest: requireOidcEnabled,
+    },
+    createOidcSession,
   );
 
   // Public routes for events

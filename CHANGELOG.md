@@ -41,6 +41,7 @@
 
 - Proper support for multiple frontends
   - Events can now specify a preferred frontend, and emails will use the correct URLs
+- Admins can now log in via an OpenID Connect provider. See [the documentation](./docs/installation.md#oidc-login).
 - Signup confirmations now include an iCal attachment for adding the event to a calendar
 - Event descriptions now support blockquotes in Markdown
 - Frontend pages now set useful page titles

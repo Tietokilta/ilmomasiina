@@ -13,6 +13,12 @@ class WrongOldPassword extends CustomError {
   }
 }
 
+class NoPassword extends CustomError {
+  constructor(message: string) {
+    super(403, ErrorCode.NO_PASSWORD, message);
+  }
+}
+
 export default async function changePassword(
   request: FastifyRequest<{ Body: UserChangePasswordSchema }>,
   reply: FastifyReply,
@@ -29,6 +35,9 @@ export default async function changePassword(
     if (!existing) {
       throw new NotFound("User does not exist");
     } else {
+      if (!existing.password) {
+        throw new NoPassword("User can only log in via OIDC");
+      }
       // Verify old password
       if (!AdminPasswordAuth.verifyHash(request.body.oldPassword, existing.password)) {
         throw new WrongOldPassword("Incorrect password");

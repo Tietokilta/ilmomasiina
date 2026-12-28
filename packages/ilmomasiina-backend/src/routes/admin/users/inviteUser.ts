@@ -2,23 +2,23 @@ import { FastifyReply, FastifyRequest } from "fastify";
 import { Conflict } from "http-errors";
 import { Transaction } from "sequelize";
 
-import type { UserCreateSchema, UserInviteSchema, UserSchema } from "@tietokilta/ilmomasiina-models";
+import type { UserInviteSchema, UserSchema } from "@tietokilta/ilmomasiina-models";
 import { AuditEvent } from "@tietokilta/ilmomasiina-models";
 import { AuditLogger } from "../../../auditlog";
 import AdminPasswordAuth from "../../../authentication/adminPasswordAuth";
 import EmailService from "../../../mail";
 import { getSequelize } from "../../../models";
-import { User } from "../../../models/user";
+import { User, UserCreationAttributes } from "../../../models/user";
 import generatePassword from "./generatePassword";
 
 /**
  * Private helper function to create a new user and save it to the database
  *
- * @param params user parameters
+ * @param params user parameters, with the password in plain text
  * @param auditLogger audit logger function from the originating request
  */
 export async function createUser(
-  params: UserCreateSchema,
+  params: Pick<UserCreationAttributes, "email" | "password" | "oidcIssuer" | "oidcSubject">,
   auditLogger: AuditLogger,
   transaction: Transaction,
 ): Promise<User> {
@@ -29,11 +29,11 @@ export async function createUser(
 
   if (existing) throw new Conflict("User with given email already exists");
 
-  // Create new user with hashed password
+  // Create new user with hashed password, if any
   const user = await User.create(
     {
       ...params,
-      password: AdminPasswordAuth.createHash(params.password),
+      password: params.password ? AdminPasswordAuth.createHash(params.password) : null,
     },
     { transaction },
   );

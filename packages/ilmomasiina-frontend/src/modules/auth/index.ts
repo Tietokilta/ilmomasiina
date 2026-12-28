@@ -25,6 +25,8 @@ export type AuthSlice = AuthState & {
   resetAuth: () => void;
   loginSucceeded: (accessToken: string) => void;
   login: (email: string, password: string) => Promise<boolean>;
+  /** Completes an OIDC login after returning from the provider. */
+  completeOidcLogin: () => Promise<void>;
   createInitialUser: (email: string, password: string) => Promise<boolean>;
   renewLogin: () => Promise<void>;
   adminApiFetch: <T>(url: string, options?: FetchOptions) => Promise<T>;
@@ -90,6 +92,10 @@ export const authSlice = storeSlice<Root>()("auth", (set, get, store, getSlice, 
     });
     getSlice().loginSucceeded(sessionResponse.accessToken);
     return true;
+  },
+  completeOidcLogin: async () => {
+    const sessionResponse = await apiFetch<AdminLoginResponse>("users/oidc/session", { method: "POST" });
+    getSlice().loginSucceeded(sessionResponse.accessToken);
   },
   createInitialUser: async (email: string, password: string) => {
     const sessionResponse = await apiFetch<AdminLoginResponse>("users", {
