@@ -17,7 +17,7 @@ import {
 import FieldRow from "../../components/FieldRow";
 import SelectBox, { SelectOptions } from "../../components/SelectBox";
 import { knownLanguages, TKey } from "../../i18n";
-import { defaultLoginPlaceholderEmail, useSettingsStore } from "../../modules/settings";
+import { DEFAULT_OIDC_PROVIDER_NAME, defaultLoginPlaceholderEmail, useSettingsStore } from "../../modules/settings";
 import useStore from "../../modules/store";
 import paths from "../../paths";
 import convertZodError from "../../utils/convertZodError";
@@ -223,6 +223,15 @@ const SettingsForm = ({ settings }: Props) => {
             placeholder={defaultLoginPlaceholderEmail()}
             maxLength={200}
           />
+          {settings.oidcEnabled && (
+            <FieldRow
+              type="text"
+              name="branding.oidcProviderName"
+              label={t("adminSettings.settings.oidcProviderName")}
+              placeholder={DEFAULT_OIDC_PROVIDER_NAME}
+              maxLength={100}
+            />
+          )}
           <h2>{t("adminSettings.mailFooter.title")}</h2>
           <p>{t("adminSettings.mailFooter.help")}</p>
           <FieldRow

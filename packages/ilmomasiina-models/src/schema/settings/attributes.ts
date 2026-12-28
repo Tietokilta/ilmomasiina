@@ -39,6 +39,11 @@ export const frontendBrandingTexts = Type.Object({
   footerHomeText: text("Text of the home page link in the footer. Empty to hide.", 0, 200),
   footerHomeLink: link("URL of the home page link in the footer. Empty to hide."),
   loginPlaceholderEmail: text("Placeholder shown in email fields of the login and user forms", 0, 200),
+  oidcProviderName: Type.String({
+    maxLength: 100,
+    description: "Name of the OIDC provider shown on the login button. Empty to use a generic name.",
+    default: "",
+  }),
 });
 
 /** Text settings for backend use only. */
@@ -117,4 +122,8 @@ export const currency = Type.String({
 
 export const frontendNames = Type.Array(Type.String(), {
   description: "Names of the configured frontends. Only configurable via environment variables.",
+});
+
+export const oidcEnabled = Type.Boolean({
+  description: "Whether admins can log in via OIDC. Only configurable via environment variables.",
 });

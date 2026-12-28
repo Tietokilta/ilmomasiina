@@ -1,4 +1,5 @@
 import { fastifyCompress } from "@fastify/compress";
+import { fastifyCookie } from "@fastify/cookie";
 import { fastifyCors } from "@fastify/cors";
 import { fastifySensible } from "@fastify/sensible";
 import { fastifyStatic } from "@fastify/static";
@@ -74,6 +75,9 @@ export default async function initApp(): Promise<FastifyInstance> {
 
   // Register fastify-sensible (https://github.com/fastify/fastify-sensible)
   server.register(fastifySensible);
+
+  // Used only during OIDC login
+  server.register(fastifyCookie);
 
   // Enable configurable CORS
   if (config.allowOrigin) {

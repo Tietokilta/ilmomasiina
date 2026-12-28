@@ -9,11 +9,16 @@ import { BadSession } from "./errors";
 export interface AdminTokenData {
   user: UserID;
   email: UserSchema["email"];
+  /** Time of the OIDC login that started the session, as a Unix timestamp in ms. Unset for password logins. */
+  oidcLoginAt?: number;
 }
 
 export default class AdminAuthSession {
   /** Session lifetime in seconds */
   static TTL = config.nodeEnv === "development" ? 365 * 24 * 60 * 60 : 60 * 60 * 3;
+
+  /** Maximum total lifetime in seconds for sessions started via OIDC, after which access is checked again by logging in. */
+  static OIDC_MAX_AGE = 60 * 60 * 12;
 
   private readonly sign: typeof SignerSync;
   private readonly verify: typeof VerifierSync;
@@ -32,10 +37,11 @@ export default class AdminAuthSession {
   /**
    * Creates a session token (JWT)
    *
-   * @param userData admin user information to be included into the token
+   * @param user admin user information to be included into the token
+   * @param oidcLoginAt time of the OIDC login, if the session was started by one
    */
-  createSession(user: User): string {
-    return this.sign({ user: user.id, email: user.email });
+  createSession(user: User, oidcLoginAt?: number): string {
+    return this.sign({ user: user.id, email: user.email, oidcLoginAt });
   }
 
   /**
@@ -56,7 +62,7 @@ export default class AdminAuthSession {
     try {
       // Try to verify token
       const data = this.verify(token) as AdminTokenData;
-      return { user: data.user, email: data.email || "" };
+      return { user: data.user, email: data.email || "", oidcLoginAt: data.oidcLoginAt };
     } catch {
       throw new BadSession("Invalid session");
     }

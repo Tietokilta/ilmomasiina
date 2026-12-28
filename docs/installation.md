@@ -76,6 +76,34 @@ You can configure SMTP servers via env variables.
 
 **Note:** Using your own mail server gets you labelled as spam easily and should be avoided in production. User-facing email providers like Google might also not want you sending automatic email via them.
 
+### OIDC login
+
+Admins can optionally log in via an OpenID Connect provider, in addition to email and password. To enable this:
+
+1. Register Ilmomasiina as a client with your provider:
+    - *Redirect URI:* `{BASE_URL}/api/users/oidc/callback`
+    - *Scopes:* `openid`, `email` and, if supported, `groups`. The provider must return a verified email address.
+2. Set `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
+3. Decide who can log in. New users are created automatically, and **all users are admins.**
+    - Set `OIDC_REQUIRED_GROUP` to a comma-separated list of groups, as they appear in the `groups` claim. Members of
+      **any** of these groups can log in.
+    - If this is empty or not set, **everyone who can log in at the provider can log in.** Restrict access at the provider.
+4. After restarting, you can change the provider name shown on the login button on the Settings page of the admin UI.
+
+**Note:** If `OIDC_REQUIRED_GROUP` is set, the provider must return a `groups` claim in the ID token or from the userinfo
+endpoint. Otherwise, nobody will be able to log in via OIDC.
+
+Existing users are matched by email address on their first OIDC login. After that, their address in Ilmomasiina is updated
+if it changes at the provider, unless another user already has the new address. OIDC login requires the API to be served from the
+same origin as `BASE_URL`, so it doesn't work if the frontend is built with an `API_URL` on another origin.
+
+If you use [Rekisteri](https://github.com/Tietokilta/rekisteri), share the required groups with Ilmomasiina in the
+application settings. Otherwise, nobody will be able to log in. We recommend also restricting sign-in to the same groups.
+
+To revoke access, remove the person's access at the provider **and** delete their user in Ilmomasiina. Users who also have
+a password can otherwise still log in with it, as groups are only checked on OIDC login. Deleted users are created again
+if they log in while the provider still allows them. Sessions started via OIDC last at most 12 hours.
+
 ## Deployment in Azure
 
 Tietokilta uses Azure to run Ilmomasiina. Azure gives credits for free to non-profits which should be enough for this.

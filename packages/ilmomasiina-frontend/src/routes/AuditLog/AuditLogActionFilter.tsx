@@ -20,6 +20,8 @@ const ACTIONS = [
   [AuditEvent.DELETE_USER, "auditLog.filter.action.deleteUser"],
   [AuditEvent.RESET_PASSWORD, "auditLog.filter.action.resetPassword"],
   [AuditEvent.CHANGE_PASSWORD, "auditLog.filter.action.changeOwnPassword"],
+  [AuditEvent.LINK_USER_OIDC, "auditLog.filter.action.linkUserOidc"],
+  [AuditEvent.CHANGE_USER_EMAIL, "auditLog.filter.action.changeUserEmail"],
   [AuditEvent.EDIT_SETTINGS, "auditLog.filter.action.editSettings"],
 ] as const;
 

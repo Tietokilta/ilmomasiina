@@ -9,6 +9,7 @@ import {
   frontendBrandingTexts,
   frontendNames,
   logoPath,
+  oidcEnabled,
   timezone,
 } from "./attributes";
 
@@ -34,6 +35,7 @@ export const frontendSettings = Type.Object({
   defaultLanguage,
   currency,
   frontendNames,
+  oidcEnabled,
 });
 
 /** Response schema for fetching settings as an admin. */
@@ -43,6 +45,7 @@ export const adminSettings = Type.Object({
   defaultLanguage,
   currency,
   frontendNames,
+  oidcEnabled,
   hasEnvVariables: Type.Array(Type.String(), {
     description:
       "The names of environment variables that have been migrated to the settings and should be removed from the environment.",

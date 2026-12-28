@@ -80,6 +80,8 @@ export enum AuditEvent {
   DELETE_USER = "user.delete",
   RESET_PASSWORD = "user.resetpassword",
   CHANGE_PASSWORD = "user.changepassword",
+  LINK_USER_OIDC = "user.linkoidc",
+  CHANGE_USER_EMAIL = "user.changeemail",
   START_PAYMENT = "payment.start",
   COMPLETE_PAYMENT = "payment.complete",
   EXPIRE_PAYMENT = "payment.expire",
@@ -91,6 +93,7 @@ export enum ErrorCode {
   EDIT_CONFLICT = "EditConflict",
   WOULD_MOVE_SIGNUPS_TO_QUEUE = "WouldMoveSignupsToQueue",
   WRONG_OLD_PASSWORD = "WrongOldPassword",
+  NO_PASSWORD = "NoPassword",
   SIGNUPS_CLOSED = "SignupsClosed",
   NO_SUCH_QUOTA = "NoSuchQuota",
   NO_SUCH_SIGNUP = "NoSuchSignup",
@@ -113,6 +116,10 @@ export enum ErrorCode {
   INVALID_TIMEZONE = "InvalidTimezone",
   INVALID_LANGUAGE = "InvalidLanguage",
   INVALID_IMAGE = "InvalidImage",
+  OIDC_ACCESS_DENIED = "OidcAccessDenied",
+  OIDC_LOGIN_FAILED = "OidcLoginFailed",
+  OIDC_EMAIL_NOT_VERIFIED = "OidcEmailNotVerified",
+  OIDC_ALREADY_LINKED = "OidcAlreadyLinked",
 }
 
 export enum SignupFieldError {

@@ -24,6 +24,7 @@ export const brandingSchema: ZodType<BrandingSettings> = z.object({
   footerHomeText: text(0, 200),
   footerHomeLink: link,
   loginPlaceholderEmail: text(0, 200),
+  oidcProviderName: text(0, 100),
   icalCalendarName: text(0, 100),
   mailFooterText: text(0, 500),
   mailFooterLink: link,

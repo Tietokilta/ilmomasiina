@@ -4,6 +4,7 @@ import { HttpError, Unauthorized } from "http-errors";
 import type { AdminLoginBody, AdminLoginResponse } from "@tietokilta/ilmomasiina-models";
 import AdminAuthSession, { AdminTokenData } from "../../authentication/adminAuthSession";
 import AdminPasswordAuth from "../../authentication/adminPasswordAuth";
+import { BadSession } from "../../authentication/errors";
 import { User } from "../../models/user";
 import CustomError from "../../util/customError";
 
@@ -19,9 +20,9 @@ export async function adminLogin(
   });
 
   // Verify password
-  if (!user || !AdminPasswordAuth.verifyHash(request.body.password, user.password)) {
+  if (!user?.password || !AdminPasswordAuth.verifyHash(request.body.password, user.password)) {
     // Mitigate user enumeration by timing: waste some time if we didn't actually verify a password
-    if (!user) AdminPasswordAuth.createHash("hunter2");
+    if (!user?.password) AdminPasswordAuth.createHash("hunter2");
     throw new Unauthorized("Invalid email or password");
   }
 
@@ -45,8 +46,17 @@ export async function renewAdminToken(
     throw new Unauthorized("User no longer exists");
   }
 
+  // Require a new login via OIDC when the renewed session would last too long
+  const { oidcLoginAt } = sessionData;
+  if (
+    oidcLoginAt !== undefined &&
+    Date.now() + AdminAuthSession.TTL * 1000 > oidcLoginAt + AdminAuthSession.OIDC_MAX_AGE * 1000
+  ) {
+    throw new BadSession("Session can no longer be renewed");
+  }
+
   // Create a new one
-  const accessToken = this.adminSession.createSession(user);
+  const accessToken = this.adminSession.createSession(user, oidcLoginAt);
   reply.status(200);
   return { accessToken };
 }

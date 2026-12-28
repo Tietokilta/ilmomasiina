@@ -60,6 +60,16 @@ export function useLoginPlaceholderEmail(): string {
   return useBranding().loginPlaceholderEmail || defaultLoginPlaceholderEmail();
 }
 
+/** Name of the OIDC provider shown when none is configured. */
+export const DEFAULT_OIDC_PROVIDER_NAME = "SSO";
+
+/** Returns the name of the OIDC provider for admin login, or null if disabled. */
+export function useOidcProviderName(): string | null {
+  const { oidcEnabled } = useSettings();
+  const { oidcProviderName } = useBranding();
+  return oidcEnabled ? oidcProviderName || DEFAULT_OIDC_PROVIDER_NAME : null;
+}
+
 /** Returns the time zone for displaying dates. */
 export function useTimezone(): string {
   return useSettings().timezone;

@@ -1,17 +1,20 @@
-import React from "react";
+import React, { useEffect } from "react";
 
 import { FORM_ERROR } from "final-form";
-import { Button, Form as BsForm, FormControl } from "react-bootstrap";
+import { Alert, Button, Form as BsForm, FormControl, Spinner } from "react-bootstrap";
 import { Form } from "react-final-form";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
+import { ApiError, errorDesc } from "@tietokilta/ilmomasiina-client";
+import { ErrorCode } from "@tietokilta/ilmomasiina-models";
 import FieldFormGroup from "../../components/FieldFormGroup";
 import SubmitError from "../../components/SubmitError";
+import type { TKey } from "../../i18n";
 import { loginToast } from "../../modules/auth";
-import { useLoginPlaceholderEmail } from "../../modules/settings";
+import { useLoginPlaceholderEmail, useOidcProviderName } from "../../modules/settings";
 import useStore from "../../modules/store";
-import paths from "../../paths";
+import paths, { apiUrl } from "../../paths";
 import useBrandedDocumentTitle from "../../utils/useBrandedDocumentTitle";
 import useEvent from "../../utils/useEvent";
 
@@ -27,12 +30,40 @@ const initialValues: FormData = {
   password: "",
 };
 
+/** Handles the parameters added to the URL by the backend when returning from an OIDC login. */
+function useOidcLoginResult() {
+  const completeOidcLogin = useStore((state) => state.auth.completeOidcLogin);
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+
+  const completing = params.get("oidc") === "success";
+  const errorCode = params.get("error") as ErrorCode | null;
+
+  useEffect(() => {
+    if (!completing) return;
+    completeOidcLogin().then(
+      () => {
+        loginToast("success", t("auth.loginSuccess"), 2000);
+        void navigate(paths.adminEventsList, { replace: true });
+      },
+      () => setParams({ error: ErrorCode.OIDC_LOGIN_FAILED }, { replace: true }),
+    );
+    // Only run once per login, as the session can only be fetched once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [completing]);
+
+  return { completing, error: errorCode && new ApiError(0, { code: errorCode, message: errorCode }) };
+}
+
 const Login = () => {
   const { login } = useStore((state) => state.auth);
   const navigate = useNavigate();
   const { t } = useTranslation();
 
   const placeholderEmail = useLoginPlaceholderEmail();
+  const oidcProviderName = useOidcProviderName();
+  const oidcResult = useOidcLoginResult();
 
   useBrandedDocumentTitle(t("login.title"));
 
@@ -48,9 +79,17 @@ const Login = () => {
     }
   });
 
+  if (oidcResult.completing) return <Spinner animation="border" />;
+
   return (
     <div className="login-container">
       <h1>{t("login.title")}</h1>
+      {oidcResult.error && <Alert variant="danger">{t(errorDesc<TKey>(oidcResult.error, "login.errors"))}</Alert>}
+      {oidcProviderName && (
+        <Button href={`${apiUrl}/users/oidc/login`} variant="secondary" className="mb-4">
+          {t("login.oidc", { provider: oidcProviderName })}
+        </Button>
+      )}
       <Form<FormData> initialValues={initialValues} onSubmit={onSubmit}>
         {({ handleSubmit, submitting }) => (
           <BsForm onSubmit={handleSubmit} className="ilmo--form">

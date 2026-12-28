@@ -72,10 +72,11 @@ Each Answer has one **Signup** and one **Question**.
 
 ### User
 
-**User** instances hold an email address and hashed password.
+**User** instances hold an email address, and a hashed password and/or the issuer and
+subject identifier of a linked OIDC identity.
 
-Users are not related to any other models. This model is only used for local login, and can be enumerated, created
-and deleted by admins.
+Users are not related to any other models. This model is only used for admin login, and can be enumerated, created
+and deleted by admins. Users may also be created automatically on [OIDC login](./installation.md#oidc-login).
 
 ### Setting
 
